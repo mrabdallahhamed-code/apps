@@ -82,14 +82,20 @@
 <body>
 <header><div class="hin">
   <a class="brand" href="https://www.itqanbs.sa/"><img src="https://www.itqanbs.sa/assets/logo.png" alt="إتقان لخدمات الأعمال"><span>بوابة المنصات</span></a>
+  <a class="btn ghost" id="loginTop" href="#authBox" style="text-decoration:none">دخول</a>
   <div class="who hidden" id="who"><span id="whoName"></span><button class="btn ghost" id="out">خروج</button></div>
 </div></header>
 
 <main>
   <h1>بوابة إتقان</h1>
-  <p class="lead">حساب واحد لكل منصات إتقان — سجّل مرة، وتنقّل بين المنصات بضغطة.</p>
+  <p class="lead">تصفّح منصات إتقان مباشرة، ولا يلزمك حساب إلا عندما تبدأ طلبك.</p>
+
+  <section id="appsBox" class="hidden">
+    <div class="grid" id="grid"></div>
+  </section>
 
   <section id="authBox" class="auth hidden">
+    <h2 id="authT" style="text-align:center;margin:0 0 6px;font-size:20px">حساب واحد لكل المنصات</h2><p style="text-align:center;color:var(--muted);margin:0 0 14px;font-size:14px">اختياري: سجّل مرة واحدة، وتنقّل بين المنصات دون دخول متكرر.</p>
     <div class="tabs"><a href="#" data-m="in" class="on">دخول</a><a href="#" data-m="up">حساب جديد</a></div>
     <form id="f">
       <div id="nameRow" class="hidden"><label>الاسم الكامل</label><input name="name" autocomplete="name"></div>
@@ -102,9 +108,6 @@
     <div class="msg" id="msg"></div>
   </section>
 
-  <section id="appsBox" class="hidden">
-    <div class="grid" id="grid"></div>
-  </section>
 </main>
 
 <footer>© إتقان لخدمات الأعمال — <a href="https://www.itqanbs.sa/">itqanbs.sa</a></footer>
@@ -128,6 +131,7 @@ const APPS = [
   { key: 'mehwar', name: 'محور', desc: 'نظام تخطيط موارد (ERP) يدير حسابات شركتك وعملياتها في مكان واحد.', url: 'https://www.itqanbs.sa/platforms/mehwar/', trial: true },
 ];
 
+const PUB = { mubtada: 'https://start.itqanbs.sa/', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', rukn: 'https://rukn.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/' };
 const $ = id => document.getElementById(id);
 let mode = 'in', capId = null, capTok = '';
 const show = (t, ok) => { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; };
@@ -194,19 +198,21 @@ async function openApp(app, btn) {
 async function render() {
   const { data: { session } } = await sb.auth.getSession();
   $('authBox').classList.toggle('hidden', !!session);
-  $('appsBox').classList.toggle('hidden', !session);
+  $('appsBox').classList.remove('hidden');
   $('who').classList.toggle('hidden', !session);
-  if (!session) { mountCap(); return; }
-  const u = session.user;
-  $('whoName').textContent = u.user_metadata?.full_name || u.email;
+  $('loginTop').classList.toggle('hidden', !!session);
+  if (!session) mountCap();
+  else { const u = session.user; $('whoName').textContent = u.user_metadata?.full_name || u.email; }
   $('grid').innerHTML = '';
   APPS.forEach(a => {
     const el = document.createElement('div');
     el.className = 'app' + (a.trial ? ' trial' : '');
     el.innerHTML = (a.soon ? '<span class="tag">قريباً</span>' : a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><img src="${LOGOS[a.key]}" alt="شعار ${a.name}" loading="lazy"></div><h3>${a.name}</h3><p>${a.desc}</p>`;
     const b = document.createElement('button');
-    b.className = 'go'; b.textContent = a.soon ? 'قريباً' : a.trial ? 'تعرّف عليها' : 'فتح المنصة';
-    if (a.soon) { b.disabled = true; b.style.opacity = '.55'; b.style.cursor = 'default'; } else b.onclick = () => openApp(a, b);
+    b.className = 'go'; b.textContent = a.soon ? 'قريباً' : a.trial ? 'تعرّف عليها' : session ? 'فتح المنصة' : 'زيارة المنصة';
+    if (a.soon) { b.disabled = true; b.style.opacity = '.55'; b.style.cursor = 'default'; }
+    else if (!session) b.onclick = () => window.open(a.url || PUB[a.key], '_blank');
+    else b.onclick = () => openApp(a, b);
     el.appendChild(b); $('grid').appendChild(el);
   });
 }
