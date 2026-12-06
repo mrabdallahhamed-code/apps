@@ -13,7 +13,9 @@
   :root { --ink:#132a2a; --muted:#5b6b6b; --brand:#0f4c5c; --accent:#c8963e; --bg:#f6f4ef; --card:#fff; --line:#e6e1d6; }
   * { box-sizing: border-box; }
   body { margin:0; font-family:Tajawal, Tahoma, sans-serif; background:var(--bg); color:var(--ink); line-height:1.7; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:18px 6vw; background:#fff; border-bottom:1px solid var(--line); }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  .hin { max-width:1080px; margin:0 auto; padding:18px 6vw; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .hin .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); font-weight:800; font-size:18px; }
   header img { height:44px; }
   header .who { font-size:15px; color:var(--muted); display:flex; gap:12px; align-items:center; }
   button, .btn { font:inherit; cursor:pointer; border:0; border-radius:10px; padding:11px 20px; background:var(--brand); color:#fff; font-weight:700; text-decoration:none; display:inline-block; }
@@ -29,11 +31,15 @@
   input { width:100%; font:inherit; padding:11px 13px; border:1px solid var(--line); border-radius:10px; background:#fff; }
   .msg { margin-top:12px; font-size:14px; padding:10px 12px; border-radius:10px; display:none; }
   .msg.err { display:block; background:#fdecea; color:#8a2a1c; } .msg.ok { display:block; background:#e8f4ec; color:#1e5b34; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; }
-  .app { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; display:flex; flex-direction:column; gap:8px; position:relative; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; align-items:stretch; }
+  .app { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; display:flex; flex-direction:column; align-items:flex-start; gap:8px; position:relative; text-align:right; height:100%; transition:border-color .2s, box-shadow .2s; }
+  .app:hover { border-color:#cfc6b2; box-shadow:0 6px 18px rgba(19,42,42,.06); }
+  .ico { width:46px; height:46px; border-radius:12px; background:#eef3f3; color:var(--brand); display:grid; place-items:center; margin-bottom:6px; }
+  .ico svg { width:24px; height:24px; }
   .app h3 { margin:0; font-size:21px; color:var(--brand); }
   .app p { margin:0; color:var(--muted); font-size:15px; flex:1; }
-  .app .go { margin-top:10px; align-self:flex-start; }
+  .app .go { margin-top:auto; }
+  .app p { margin-bottom:14px; }
   .tag { position:absolute; top:16px; left:16px; font-size:12px; background:#fbf1df; color:#8a5a12; padding:3px 10px; border-radius:999px; font-weight:700; }
   .app.trial { opacity:.85; }
   .hidden { display:none !important; }
@@ -42,10 +48,10 @@
 </style>
 </head>
 <body>
-<header>
-  <a href="https://www.itqanbs.sa/"><img src="https://www.itqanbs.sa/assets/logo.png" alt="إتقان لخدمات الأعمال"></a>
+<header><div class="hin">
+  <a class="brand" href="https://www.itqanbs.sa/"><img src="https://www.itqanbs.sa/assets/logo.png" alt="إتقان لخدمات الأعمال"><span>بوابة المنصات</span></a>
   <div class="who hidden" id="who"><span id="whoName"></span><button class="btn ghost" id="out">خروج</button></div>
-</header>
+</div></header>
 
 <main>
   <h1>بوابة إتقان</h1>
@@ -77,6 +83,7 @@
 const SB_URL = 'https://fpjaupjwikaaxehcqprk.supabase.co';
 const sb = supabase.createClient(SB_URL, 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT');
 
+const ICONS = {"mubtada": "<path d=\"M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6\"/>", "simam": "<path d=\"M9 11l2 2 4-4\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/>", "store": "<path d=\"M4 7h16l-1.5 12h-13z\"/><path d=\"M9 7a3 3 0 0 1 6 0\"/>", "estirdad": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 8v4l3 2\"/>", "rukn": "<path d=\"M4 10l8-6 8 6v10H4z\"/><path d=\"M10 20v-5h4v5\"/>", "mehwar": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M7 14l3-3 3 2 4-4\"/><path d=\"M8 21h8\"/>"};
 const APPS = [
   { key: 'mubtada', name: 'مبتدأ', desc: 'تأسيس شركتك في السعودية خطوة بخطوة ومتابعة طلبك حتى السجل التجاري.' },
   { key: 'simam', name: 'صمّام', desc: 'إدارة طلبات شركتك التشغيلية: موارد بشرية، تسويق، استشارات، وتذكير بالالتزامات.' },
@@ -161,7 +168,7 @@ async function render() {
   APPS.forEach(a => {
     const el = document.createElement('div');
     el.className = 'app' + (a.trial ? ' trial' : '');
-    el.innerHTML = (a.trial ? '<span class="tag">تجريبي</span>' : '') + `<h3>${a.name}</h3><p>${a.desc}</p>`;
+    el.innerHTML = (a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[a.key]}</svg></div><h3>${a.name}</h3><p>${a.desc}</p>`;
     const b = document.createElement('button');
     b.className = 'go'; b.textContent = a.trial ? 'تعرّف عليها' : 'فتح المنصة';
     b.onclick = () => openApp(a, b);
