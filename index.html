@@ -28,7 +28,9 @@
   .hin { max-width:1080px; margin:0 auto; padding:18px 6vw; display:flex; align-items:center; justify-content:space-between; gap:16px; }
   .hin .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); font-weight:800; font-size:18px; }
   header img { height:44px; }
-  header .who { font-size:15px; color:var(--muted); display:flex; gap:12px; align-items:center; }
+  header .who { font-size:15px; color:var(--muted); display:flex; gap:12px; align-items:center; min-width:0; }
+  #whoName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; direction:ltr; }
+  input, button { font-size:16px; }
   button, .btn { font:inherit; cursor:pointer; border:0; border-radius:10px; padding:11px 20px; background:var(--brand); color:#fff; font-weight:700; text-decoration:none; display:inline-block; }
   .btn.ghost { background:transparent; color:var(--brand); border:1px solid var(--brand); padding:7px 14px; font-size:14px; }
   main { max-width:1080px; margin:0 auto; padding:40px 6vw 70px; }
@@ -60,6 +62,20 @@
   .hidden { display:none !important; }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   footer a { color:var(--brand); }
+  @media (max-width:600px) {
+    .hin { padding:12px 18px; }
+    header img { height:36px; }
+    .hin .brand span { display:none; }
+    #whoName { max-width:150px; font-size:13px; }
+    main { padding:26px 18px 50px; }
+    .lead { font-size:15px; margin-bottom:22px; }
+    .auth { padding:22px 18px; }
+    .grid { grid-template-columns:1fr; gap:14px; }
+    .app { padding:18px; }
+    .app .go { align-self:stretch; text-align:center; padding:12px; }
+    .app:hover { transform:none; }
+  }
+  @media (max-width:360px) { #whoName { display:none; } }
 </style>
 </head>
 <body>
