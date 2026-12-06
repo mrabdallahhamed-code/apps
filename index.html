@@ -34,8 +34,8 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; align-items:stretch; }
   .app { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; display:flex; flex-direction:column; align-items:flex-start; gap:8px; position:relative; text-align:right; height:100%; transition:border-color .2s, box-shadow .2s; }
   .app:hover { border-color:#cfc6b2; box-shadow:0 6px 18px rgba(19,42,42,.06); }
-  .ico { width:46px; height:46px; border-radius:12px; background:#eef3f3; color:var(--brand); display:grid; place-items:center; margin-bottom:6px; }
-  .ico svg { width:24px; height:24px; }
+  .ico { height:64px; display:flex; align-items:center; margin-bottom:6px; }
+  .ico img { max-height:64px; max-width:130px; object-fit:contain; }
   .app h3 { margin:0; font-size:21px; color:var(--brand); }
   .app p { margin:0; color:var(--muted); font-size:15px; flex:1; }
   .app .go { margin-top:auto; }
@@ -83,7 +83,7 @@
 const SB_URL = 'https://fpjaupjwikaaxehcqprk.supabase.co';
 const sb = supabase.createClient(SB_URL, 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT');
 
-const ICONS = {"mubtada": "<path d=\"M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6\"/>", "simam": "<path d=\"M9 11l2 2 4-4\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/>", "store": "<path d=\"M4 7h16l-1.5 12h-13z\"/><path d=\"M9 7a3 3 0 0 1 6 0\"/>", "estirdad": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 8v4l3 2\"/>", "rukn": "<path d=\"M4 10l8-6 8 6v10H4z\"/><path d=\"M10 20v-5h4v5\"/>", "mehwar": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M7 14l3-3 3 2 4-4\"/><path d=\"M8 21h8\"/>"};
+const LOGOS = {"mubtada": "https://www.itqanbs.sa/assets/platforms/mubtada-logo-sm.png", "simam": "https://www.itqanbs.sa/assets/platforms/simam-logo-sm.png", "store": "https://store.itqanbs.sa/logo.webp", "estirdad": "https://www.itqanbs.sa/assets/platforms/estirdad-logo-sm.png", "rukn": "https://www.itqanbs.sa/assets/platforms/rukn-logo-sm.png", "mehwar": "https://www.itqanbs.sa/assets/platforms/mehwar-logo-sm.png"};
 const APPS = [
   { key: 'mubtada', name: 'مبتدأ', desc: 'تأسيس شركتك في السعودية خطوة بخطوة ومتابعة طلبك حتى السجل التجاري.' },
   { key: 'simam', name: 'صمّام', desc: 'إدارة طلبات شركتك التشغيلية: موارد بشرية، تسويق، استشارات، وتذكير بالالتزامات.' },
@@ -168,7 +168,7 @@ async function render() {
   APPS.forEach(a => {
     const el = document.createElement('div');
     el.className = 'app' + (a.trial ? ' trial' : '');
-    el.innerHTML = (a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[a.key]}</svg></div><h3>${a.name}</h3><p>${a.desc}</p>`;
+    el.innerHTML = (a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><img src="${LOGOS[a.key]}" alt="شعار ${a.name}" loading="lazy"></div><h3>${a.name}</h3><p>${a.desc}</p>`;
     const b = document.createElement('button');
     b.className = 'go'; b.textContent = a.trial ? 'تعرّف عليها' : 'فتح المنصة';
     b.onclick = () => openApp(a, b);
