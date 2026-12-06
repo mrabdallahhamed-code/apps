@@ -60,6 +60,14 @@
   .app p { margin-bottom:14px; }
   .tag { position:absolute; top:16px; left:16px; font-size:12px; background:#fbf1df; color:#8a5a12; padding:3px 10px; border-radius:999px; font-weight:700; }
   .app.trial { opacity:.85; }
+  .cat { margin:34px 0 14px; } .cat h2 { margin:0; font-size:20px; color:var(--brand); } .cat p { margin:2px 0 0; color:var(--muted); font-size:14px; }
+  .app .long { display:none; color:var(--ink,#1d2b2b); font-size:14.5px; line-height:1.85; margin:0 0 14px; }
+  .app .more { background:none; border:0; padding:0; color:var(--brand); font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:none!important; transform:none!important; }
+  .app .more:hover { background:none; text-decoration:underline; }
+  @media (hover:hover) { .app:hover .long { display:block; } .app:hover .short { display:none; } .app .more { display:none; } }
+  .app.open .long { display:block; } .app.open .short { display:none; }
+  .guest { display:block; width:100%; margin-top:14px; background:transparent; color:var(--brand); border:1.5px dashed var(--brand); }
+  .guest:hover:not(:disabled) { background:#eef3f3; box-shadow:none; transform:none; }
   .hidden { display:none !important; }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   footer a { color:var(--brand); }
@@ -82,20 +90,20 @@
 <body>
 <header><div class="hin">
   <a class="brand" href="https://www.itqanbs.sa/"><img src="https://www.itqanbs.sa/assets/logo.png" alt="إتقان لخدمات الأعمال"><span>بوابة المنصات</span></a>
-  <a class="btn ghost" id="loginTop" href="#authBox" style="text-decoration:none">دخول</a>
+  <a class="btn ghost hidden" id="loginTop" href="#" style="text-decoration:none">دخول / حساب جديد</a>
   <div class="who hidden" id="who"><span id="whoName"></span><button class="btn ghost" id="out">خروج</button></div>
 </div></header>
 
 <main>
   <h1>بوابة إتقان</h1>
-  <p class="lead">تصفّح منصات إتقان مباشرة، ولا يلزمك حساب إلا عندما تبدأ طلبك.</p>
+  <p class="lead">حساب واحد لكل منصات إتقان — أو تصفّح كضيف واختر ما يناسبك.</p>
 
   <section id="appsBox" class="hidden">
-    <div class="grid" id="grid"></div>
+    <div id="grid"></div>
   </section>
 
   <section id="authBox" class="auth hidden">
-    <h2 id="authT" style="text-align:center;margin:0 0 6px;font-size:20px">حساب واحد لكل المنصات</h2><p style="text-align:center;color:var(--muted);margin:0 0 14px;font-size:14px">اختياري: سجّل مرة واحدة، وتنقّل بين المنصات دون دخول متكرر.</p>
+    
     <div class="tabs"><a href="#" data-m="in" class="on">دخول</a><a href="#" data-m="up">حساب جديد</a></div>
     <form id="f">
       <div id="nameRow" class="hidden"><label>الاسم الكامل</label><input name="name" autocomplete="name"></div>
@@ -106,6 +114,7 @@
       <p style="text-align:center;margin:12px 0 0"><a href="#" id="forgot" style="color:var(--muted);font-size:14px">نسيت كلمة المرور؟</a></p>
     </form>
     <div class="msg" id="msg"></div>
+    <button type="button" class="guest" id="guestBtn">تصفّح المنصات كضيف ←</button>
   </section>
 
 </main>
@@ -119,16 +128,32 @@ const SB_URL = 'https://fpjaupjwikaaxehcqprk.supabase.co';
 const sb = supabase.createClient(SB_URL, 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT');
 
 const LOGOS = {"mubtada": "https://www.itqanbs.sa/assets/platforms/mubtada-logo-sm.png", "simam": "https://www.itqanbs.sa/assets/platforms/simam-logo-sm.png", "store": "https://store.itqanbs.sa/logo.webp", "estirdad": "https://www.itqanbs.sa/assets/platforms/estirdad-logo-sm.png", "rukn": "https://www.itqanbs.sa/assets/platforms/rukn-logo-sm.png", "wathiq": "https://wathiq.itqanbs.sa/app/icon-192.png", "afandi": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2296%22%20height%3D%2296%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2213%22%20fill%3D%22%230b1f3f%22/%3E%3Cpath%20d%3D%22M11%2032c4%204%2010%205%2015%204%206-1%2011-6%2011-13%22%20fill%3D%22none%22%20stroke%3D%22%234f95ea%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M18%2013c6%200%2010%203%2010%208%200%204-3%206-6%206h-8%22%20fill%3D%22none%22%20stroke%3D%22%23c9a45c%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E", "rafeeq": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2296%22%20height%3D%2296%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2213%22%20fill%3D%22%230c3b38%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2217%22%20r%3D%225%22%20fill%3D%22%232bb3a3%22/%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2220%22%20r%3D%224%22%20fill%3D%22%23f0a04b%22/%3E%3Cpath%20d%3D%22M9%2036c1-7%205-11%209-11s7%203%208%206M24%2036c1-5%204-8%207-8s6%203%207%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E", "mehwar": "https://www.itqanbs.sa/assets/platforms/mehwar-logo-sm.png"};
+const CATS = [
+  { k: 'start', t: 'تأسيس شركتك وتشغيلها', d: 'من الفكرة إلى السجل التجاري، ثم إدارة التزاماتك وحساباتك.' },
+  { k: 'advice', t: 'الاستشارات والدراسات', d: 'قبل أن تبدأ أو تتوسع: دراسة وتقييم ورأي متخصص.' },
+  { k: 'money', t: 'حقوقك المالية والقانونية', d: 'تحصيل الديون وإدارة القضايا.' },
+  { k: 'market', t: 'الأسواق والفرص', d: 'بِع منتجاتك، أو ابحث عن شريك وفرصة.' },
+  { k: 'care', t: 'المجتمع والرعاية', d: 'نربط الجهات الخيرية بمن يقدّم الخدمة.' },
+];
 const APPS = [
-  { key: 'mubtada', name: 'مبتدأ', desc: 'تأسيس شركتك في السعودية ومتابعة طلبك حتى صدور السجل التجاري.' },
-  { key: 'simam', name: 'صمّام', desc: 'إدارة طلبات شركتك التشغيلية وتذكيرك بالتزاماتها في موعدها.' },
-  { key: 'store', name: 'متجر إتقان', desc: 'دراسات الجدوى والاستشارات وتقييم الشركات، مع عرض سعر واضح.', url: 'https://store.itqanbs.sa/' },
-  { key: 'estirdad', name: 'استرداد', desc: 'تحصيل ديونك المتعثرة عبر مكاتب معتمدة ومتابعة كل قضية.' },
-  { key: 'rukn', name: 'ركن', desc: 'سوق الأسر المنتجة والمستقلين: اعرض منتجاتك أو تسوّق منها.' },
-  { key: 'wathiq', name: 'وثيق', desc: 'إدارة مكتب المحاماة: القضايا والجلسات والموكلون والأتعاب في مكان واحد.' },
-  { key: 'afandi', name: 'الأفندي', desc: 'سوق الشركات والفرص: اعرض منشأتك أو ابحث عن شريك وفرصة استثمار.', soon: true },
-  { key: 'rafeeq', name: 'رفيق', desc: 'يربط الجمعيات الخيرية بمراكز تأهيل الأطفال ذوي الاحتياجات النمائية.', soon: true },
-  { key: 'mehwar', name: 'محور', desc: 'نظام تخطيط موارد (ERP) يدير حسابات شركتك وعملياتها في مكان واحد.', url: 'https://www.itqanbs.sa/platforms/mehwar/', trial: true },
+  { key: 'mubtada', cat: 'start', name: 'مبتدأ', desc: 'تأسيس شركتك في السعودية ومتابعة طلبك حتى صدور السجل التجاري.',
+    long: 'تريد فتح شركة أو مؤسسة؟ تختار نوع الكيان والنشاط، وترفع المستندات، ونتولى نحن إجراءات التأسيس مع الجهات الحكومية حتى يصدر السجل التجاري، وتتابع كل خطوة من حسابك. مناسب للسعوديين والمستثمرين الأجانب.' },
+  { key: 'simam', cat: 'start', name: 'صمّام', desc: 'إدارة طلبات شركتك التشغيلية وتذكيرك بالتزاماتها في موعدها.',
+    long: 'بعد التأسيس تبدأ الالتزامات: تجديد السجل والرخص، والتأمينات، وقوى، والزكاة وغيرها. صمّام يحفظ مواعيدها ويذكّرك قبل انتهائها، وتطلب منه أي خدمة تشغيلية وتتابع تنفيذها.' },
+  { key: 'mehwar', cat: 'start', name: 'محور', desc: 'نظام تخطيط موارد (ERP) يدير حسابات شركتك وعملياتها في مكان واحد.', url: 'https://www.itqanbs.sa/platforms/mehwar/', trial: true,
+    long: 'نظام سعودي لإدارة المنشأة: الفواتير الإلكترونية المتوافقة مع الزكاة والضريبة، والمخزون، والمبيعات والمشتريات، والموظفون، والتقارير المالية، كلها في نظام واحد.' },
+  { key: 'store', cat: 'advice', name: 'متجر إتقان', desc: 'دراسات الجدوى والاستشارات وتقييم الشركات، مع عرض سعر واضح.', url: 'https://store.itqanbs.sa/',
+    long: 'تختار الخدمة التي تحتاجها، مثل دراسة جدوى أو خطة عمل أو تقييم شركة أو استشارة حوكمة، وترى سعرها ومدتها قبل الطلب، ثم تتابع التنفيذ وتستلم الملفات من حسابك.' },
+  { key: 'estirdad', cat: 'money', name: 'استرداد', desc: 'تحصيل ديونك المتعثرة عبر مكاتب معتمدة ومتابعة كل قضية.',
+    long: 'لك أموال متأخرة عند عملاء أو أفراد؟ ترفع المطالبة ومستنداتها، فنحيلها إلى مكتب تحصيل أو محاماة معتمد، وتتابع مراحلها من التواصل الودي حتى التنفيذ.' },
+  { key: 'wathiq', cat: 'money', name: 'وثيق', desc: 'إدارة مكتب المحاماة: القضايا والجلسات والموكلون والأتعاب في مكان واحد.',
+    long: 'لمكاتب المحاماة والمحامين المستقلين: ملف لكل قضية، وتقويم للجلسات مع تنبيهات، وسجل للموكلين والأتعاب والمصروفات، ومهام لفريق المكتب. يبدأ من 99 ريالاً شهرياً.' },
+  { key: 'rukn', cat: 'market', name: 'ركن', desc: 'سوق الأسر المنتجة والمستقلين: اعرض منتجاتك أو تسوّق منها.',
+    long: 'إن كنت من الأسر المنتجة أو تعمل عملاً حراً، تفتح متجرك وتعرض منتجاتك أو خدماتك ليطلبها الناس. وإن كنت مشترياً، تجد منتجات منزلية وخدمات محلية في مكان واحد.' },
+  { key: 'afandi', cat: 'market', name: 'الأفندي', desc: 'سوق الشركات والفرص: اعرض منشأتك أو ابحث عن شريك وفرصة استثمار.', soon: true,
+    long: 'تريد بيع نشاطك، أو تبحث عن شريك، أو لديك مشروع ناشئ؟ اعرض فرصتك، وتراجعها الإدارة قبل نشرها، ويتواصل معك المهتمون بعد موافقتك. وفيه حاضنة أعمال افتراضية للمشاريع الناشئة.' },
+  { key: 'rafeeq', cat: 'care', name: 'رفيق', desc: 'يربط الجمعيات الخيرية بمراكز تأهيل الأطفال ذوي الاحتياجات النمائية.', soon: true,
+    long: 'تعرض الجمعية حالة طفل يحتاج تأهيلاً، مثل التوحد أو تأخر النطق، دون اسمه أو بياناته، فتقدّم مراكز التأهيل المعتمدة عروضها، وتختار الجمعية الأنسب. وتستطيع المراكز أيضاً تحويل الحالات فيما بينها.' },
 ];
 
 const PUB = { mubtada: 'https://start.itqanbs.sa/', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', rukn: 'https://rukn.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/' };
@@ -195,25 +220,38 @@ async function openApp(app, btn) {
   finally { btn.disabled = false; btn.textContent = 'فتح المنصة'; }
 }
 
+let guest = sessionStorage.getItem('itq_guest') === '1';
+$('guestBtn').onclick = () => { guest = true; sessionStorage.setItem('itq_guest', '1'); render(); window.scrollTo(0, 0); };
+$('loginTop').onclick = e => { e.preventDefault(); guest = false; sessionStorage.removeItem('itq_guest'); render(); window.scrollTo(0, 0); };
 async function render() {
   const { data: { session } } = await sb.auth.getSession();
-  $('authBox').classList.toggle('hidden', !!session);
-  $('appsBox').classList.remove('hidden');
+  const showApps = !!session || guest;
+  $('authBox').classList.toggle('hidden', showApps);
+  $('appsBox').classList.toggle('hidden', !showApps);
   $('who').classList.toggle('hidden', !session);
-  $('loginTop').classList.toggle('hidden', !!session);
-  if (!session) mountCap();
-  else { const u = session.user; $('whoName').textContent = u.user_metadata?.full_name || u.email; }
+  $('loginTop').classList.toggle('hidden', !!session || !guest);
+  if (!showApps) { mountCap(); return; }
+  if (session) { const u = session.user; $('whoName').textContent = u.user_metadata?.full_name || u.email; }
   $('grid').innerHTML = '';
-  APPS.forEach(a => {
-    const el = document.createElement('div');
-    el.className = 'app' + (a.trial ? ' trial' : '');
-    el.innerHTML = (a.soon ? '<span class="tag">قريباً</span>' : a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><img src="${LOGOS[a.key]}" alt="شعار ${a.name}" loading="lazy"></div><h3>${a.name}</h3><p>${a.desc}</p>`;
-    const b = document.createElement('button');
-    b.className = 'go'; b.textContent = a.soon ? 'قريباً' : a.trial ? 'تعرّف عليها' : session ? 'فتح المنصة' : 'زيارة المنصة';
-    if (a.soon) { b.disabled = true; b.style.opacity = '.55'; b.style.cursor = 'default'; }
-    else if (!session) b.onclick = () => window.open(a.url || PUB[a.key], '_blank');
-    else b.onclick = () => openApp(a, b);
-    el.appendChild(b); $('grid').appendChild(el);
+  CATS.forEach(c => {
+    const list = APPS.filter(a => a.cat === c.k); if (!list.length) return;
+    const h = document.createElement('div'); h.className = 'cat'; h.innerHTML = `<h2>${c.t}</h2><p>${c.d}</p>`;
+    const g = document.createElement('div'); g.className = 'grid';
+    list.forEach(a => {
+      const el = document.createElement('div');
+      el.className = 'app' + (a.trial ? ' trial' : '');
+      el.innerHTML = (a.soon ? '<span class="tag">قريباً</span>' : a.trial ? '<span class="tag">تجريبي</span>' : '') + `<div class="ico"><img src="${LOGOS[a.key]}" alt="شعار ${a.name}" loading="lazy"></div><h3>${a.name}</h3><p class="short">${a.desc}</p><p class="long">${a.long}</p>`;
+      const m = document.createElement('button'); m.className = 'more'; m.type = 'button'; m.textContent = 'اعرف أكثر';
+      m.onclick = () => { el.classList.toggle('open'); m.textContent = el.classList.contains('open') ? 'إخفاء' : 'اعرف أكثر'; };
+      el.appendChild(m);
+      const b = document.createElement('button');
+      b.className = 'go'; b.textContent = a.soon ? 'قريباً' : a.trial ? 'تعرّف عليها' : session ? 'فتح المنصة' : 'زيارة المنصة';
+      if (a.soon) { b.disabled = true; b.style.opacity = '.55'; b.style.cursor = 'default'; }
+      else if (!session) b.onclick = () => window.open(a.url || PUB[a.key], '_blank');
+      else b.onclick = () => openApp(a, b);
+      el.appendChild(b); g.appendChild(el);
+    });
+    $('grid').appendChild(h); $('grid').appendChild(g);
   });
 }
 sb.auth.onAuthStateChange(() => render());
