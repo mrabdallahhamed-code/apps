@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
 :root{--ink:#132a2a;--muted:#5b6b6b;--brand:#0f4c5c;--accent:#c8963e;--bg:#f6f4ef;--line:#e6e1d6;--card:#fff;--ok:#2e7d57;--bad:#b3412e;--warn:#a26a00}
 *{box-sizing:border-box}body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--ink);text-align:start}
@@ -100,7 +99,7 @@ table.lt td{padding:12px;font-size:15px;vertical-align:middle;border-bottom:1px 
 </head>
 <body>
 <header><h1>المبيعات والشراكات</h1><small>إتقان · خاص</small><span class="sp"></span><button id="hadd" hidden style="background:var(--accent);border-color:var(--accent);font-weight:700">+ عميل جديد</button><small id="who"></small><button id="out" hidden>خروج</button></header>
-<nav id="tabs" hidden><button data-t="over" class="on">نظرة عامة</button><button data-t="leads">العملاء المحتملون</button><button data-t="partners">الشراكات</button><button data-t="hwkm">حوكم</button></nav>
+<nav id="tabs" hidden><button data-t="over" class="on">نظرة عامة</button><button data-t="leads">العملاء المحتملون</button><button data-t="partners">الشراكات</button><button data-t="hwkm">حوكم</button><button id="rf" title="جلب أحدث البيانات من المنصات" style="margin-inline-start:auto">↻ تحديث البيانات</button></nav>
 <main id="app"><p class="muted">جارٍ التحميل…</p></main>
 <div id="modal"><div id="mbox"></div></div><div class="toast" id="toast"></div>
 <script>
@@ -108,7 +107,16 @@ const sb = supabase.createClient('https://fpjaupjwikaaxehcqprk.supabase.co', 'sb
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
-const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
+const C = {};
+const Q = {
+  over: () => sb.rpc('itqan_sales_overview').then(r => { if (r.error) throw r.error; return r.data; }),
+  leads: () => sb.from('itqan_leads').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).then(r => { if (r.error) throw r.error; return r.data || []; }),
+  partners: () => sb.from('itqan_partners').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).then(r => { if (r.error) throw r.error; return r.data || []; }),
+  reg: () => sb.rpc('itqan_sales_registrants').then(r => r.data || [], () => []),
+  hid: () => sb.from('itqan_leads_hidden').select('k').then(r => r.data || [])
+};
+const get = (k, force) => { if (force || !C[k]) { C[k] = Q[k](); C[k].catch(() => delete C[k]); } return C[k]; };
+const toast = m => { if (!/^تعذر/.test(m)) { delete C.leads; delete C.partners; delete C.hid; } const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
 const PLATS = ['خدمات إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','سجّل في المنصة','عميل فعّال','غير مهتم'];
 const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
@@ -119,23 +127,28 @@ const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</op
 const HWKM_FEED = 'https://omddnkofsdtwfjkxdktt.supabase.co/functions/v1/itqan-sales-feed';
 let FEED = null, OWNER = false;
 const keyOf = a => a.phone ? 'p:' + String(a.phone).replace(/\D/g, '').replace(/^(966|0)/, '') : (a.email ? 'e:' + a.email.toLowerCase() : null);
+let FEEDP = null;
 async function hwkmFeed(force) {
   if (FEED && !force) return FEED;
+  if (!force) { try { const c = JSON.parse(sessionStorage.getItem('itq_hw') || 'null'); if (c && Date.now() - c.t < 300000) return FEED = c.d; } catch (e) {} }
+  if (FEEDP && !force) return FEEDP;
+  return FEEDP = (async () => {
   try { const { data: { session } } = await sb.auth.getSession();
     const r = await fetch(HWKM_FEED, { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
     FEED = r.ok ? await r.json() : { error: true };
+    if (!FEED.error) try { sessionStorage.setItem('itq_hw', JSON.stringify({ t: Date.now(), d: FEED })); } catch (e) {}
   } catch (e) { FEED = { error: true }; }
-  return FEED;
+  FEEDP = null; return FEED;
+  })();
 }
 // كل من سجّل في المنصات يصبح عميلاً محتملاً تلقائياً، ما لم يكن مسجّلاً يدوياً بنفس الجوال أو الإيميل
-async function autoLeads(manual) {
+async function autoLeads(manual, withHwkm) {
   const out = [];
-  const f = await hwkmFeed();
+  const [f, R, H] = await Promise.all([withHwkm === 'wait' ? hwkmFeed() : Promise.resolve(FEED || {}), get('reg'), get('hid')]);
   (f.leads || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : 'شركته: ' + x.status, created_at: x.at }));
-  const { data: R } = await sb.rpc('itqan_sales_registrants').then(r => r, () => ({ data: null }));
   (R || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
   const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
-  const { data: H } = await sb.from('itqan_leads_hidden').select('k'); const hid = new Set((H || []).map(h => h.k));
+  const hid = new Set((H || []).map(h => h.k));
   const seen = new Set(); manual.forEach(l => { if (l.phone) seen.add('p' + norm(l.phone)); if (l.email) seen.add('e' + l.email.toLowerCase()); });
   return out.filter(a => { if (hid.has(keyOf(a))) return false; const k1 = a.phone ? 'p' + norm(a.phone) : null, k2 = a.email ? 'e' + a.email.toLowerCase() : null;
     if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; });
@@ -145,27 +158,28 @@ let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
-  const { data: ok } = await sb.rpc('itqan_sales_ok');
+  const { data: me } = await sb.rpc('itqan_sales_me'); const ok = me && me.ok; OWNER = !!(me && me.owner);
   $('#who').textContent = session.user.email; $('#out').hidden = false;
   if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك لا يملك صلاحية الدخول إليها.</p></div>'; return; }
-  const { data: own } = await sb.rpc('itqan_sales_owner'); OWNER = !!own;
+  ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); hwkmFeed();
   $('#tabs').hidden = false; $('#hadd').hidden = false; show();
 }
 function login() {
   app.innerHTML = `<div class="card auth"><h3>دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required><div id="cap" style="margin-top:10px"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form><p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p></div>`;
+  if (!window.turnstile && !document.getElementById('tsjs')) { const sc = document.createElement('script'); sc.id = 'tsjs'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; document.head.appendChild(sc); }
   const mount = () => window.turnstile ? turnstile.render('#cap', { sitekey: '0x4AAAAAAFRT2YVtaGHaOlpq', language: 'ar', callback: t => capTok = t }) : setTimeout(mount, 300); mount();
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
     if (error) { $('#lerr').textContent = 'تعذر الدخول: تأكد من البريد وكلمة المرور'; try { turnstile.reset(); } catch (x) {} return; }
     start(); };
 }
-function show() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
+function show() { document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
 
 async function over() {
   app.innerHTML = '<p class="muted">جارٍ جمع الأرقام من المنصات…</p>';
-  const [{ data, error }, { data: L }, { data: P }, HF] = await Promise.all([sb.rpc('itqan_sales_overview'),
-    sb.from('itqan_leads').select('name,org,platform,stage,next_date,next_step,phone,email'), sb.from('itqan_partners').select('company,platform,stage,next_date,next_step,phone,email'), hwkmFeed(true)]);
-  if (error) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
+  let data, L, P; try { [data, L, P] = await Promise.all([get('over'), get('leads'), get('partners')]); } catch (e) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
+  const HF = FEED;
+  if (!HF) hwkmFeed().then(() => { if (TAB === 'over') over(); });
   const ls = L || [], ps = P || [], t = today();
   const AUTO = await autoLeads(ls.map(x => x));
   const openL = l => !['عميل فعّال','غير مهتم'].includes(l.stage), openP = p => !['اتفاقية موقعة','متوقفة'].includes(p.stage);
@@ -208,7 +222,7 @@ async function over() {
         <tr class="ov-det" hidden><td colspan="5"><div class="ov-mgrid">${r.p.metrics.map(m => `<div><small>${esc(m.l)}</small><b>${num(m.t)}</b>${m.n ? `<span class="up" dir="ltr">+${num(m.n)}</span>` : ''}</div>`).join('')}</div>
         <a href="${esc(r.p.url)}" target="_blank" rel="noopener">فتح ${esc(r.p.name)} ←</a></td></tr></tbody>`; }).join('')}
     </table></div>
-    ${HF && HF.metrics ? '' : '<p class="muted">تعذر جلب أرقام حوكم الآن.</p>'}
+    ${HF && HF.metrics ? '' : HF ? '<p class="muted">تعذر جلب أرقام حوكم الآن.</p>' : '<p class="muted">جارٍ جلب أرقام حوكم…</p>'}
   </section>`;
   document.querySelectorAll('.ov-row').forEach(tr => tr.onclick = () => { const d = tr.nextElementSibling; d.hidden = !d.hidden; tr.classList.toggle('open', !d.hidden); });
 }
@@ -237,10 +251,10 @@ function chips(list, counts, cur, id) {
 }
 
 async function leads(fixed) {
-  const { data, error } = await sb.from('itqan_leads').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
-  if (error) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
-  const manual = data || [], t = today();
-  const all = manual.concat(await autoLeads(manual)).filter(l => fixed ? l.platform === fixed : l.platform !== 'حوكم');
+  if (!C.leads || (fixed && !FEED)) app.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
+  let manual; try { manual = await get('leads'); } catch (e) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
+  const t = today();
+  const all = manual.concat(await autoLeads(manual, fixed ? 'wait' : '')).filter(l => fixed ? l.platform === fixed : l.platform !== 'حوكم');
   if (fixed) LF.p = fixed;
   const rows = all.filter(l => (!LF.p || l.platform === LF.p) && (!LF.s || l.stage === LF.s) && (!LF.q || (l.name + ' ' + (l.org || '') + ' ' + (l.phone || '') + ' ' + (l.email || '')).includes(LF.q)));
   const scope = all.filter(l => !LF.p || l.platform === LF.p);
@@ -275,9 +289,8 @@ async function leads(fixed) {
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
 async function partners() {
-  const { data, error } = await sb.from('itqan_partners').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
-  if (error) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
-  const all = data || [], t = today();
+  let all; try { all = await get('partners'); } catch (e) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
+  const t = today();
   const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
   const cnt = { all: all.length }; PSTAGES.forEach(x => cnt[x] = all.filter(p => p.stage === x).length);
   const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
@@ -398,7 +411,8 @@ function edit(l, fixed) {
     const q = l.id ? sb.from('itqan_leads').update(f).eq('id', l.id) : sb.from('itqan_leads').insert(f);
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
+$('#rf').onclick = () => { Object.keys(C).forEach(k => delete C[k]); FEED = null; try { sessionStorage.removeItem('itq_hw'); } catch (e) {} toast('جارٍ التحديث…'); show(); };
+document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
 $('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, TAB === 'hwkm' ? 'حوكم' : '');
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
