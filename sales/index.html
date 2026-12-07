@@ -68,6 +68,28 @@ const PSTAGES = ['فكرة','تواصل أولي','اجتماع','عرض شرا�
 const PKINDS = ['إحالة عملاء','تكامل منصات','خدمة مشتركة','توزيع / وكالة','رعاية / تسويق مشترك','استثمار','أخرى'];
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
+const HWKM_FEED = 'https://omddnkofsdtwfjkxdktt.supabase.co/functions/v1/itqan-sales-feed';
+let FEED = null;
+async function hwkmFeed(force) {
+  if (FEED && !force) return FEED;
+  try { const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(HWKM_FEED, { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
+    FEED = r.ok ? await r.json() : { error: true };
+  } catch (e) { FEED = { error: true }; }
+  return FEED;
+}
+// كل من سجّل في المنصات يصبح عميلاً محتملاً تلقائياً، ما لم يكن مسجّلاً يدوياً بنفس الجوال أو الإيميل
+async function autoLeads(manual) {
+  const out = [];
+  const f = await hwkmFeed();
+  (f.leads || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : 'شركته: ' + x.status, created_at: x.at }));
+  const { data: R } = await sb.rpc('itqan_sales_registrants').then(r => r, () => ({ data: null }));
+  (R || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
+  const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
+  const seen = new Set(); manual.forEach(l => { if (l.phone) seen.add('p' + norm(l.phone)); if (l.email) seen.add('e' + l.email.toLowerCase()); });
+  return out.filter(a => { const k1 = a.phone ? 'p' + norm(a.phone) : null, k2 = a.email ? 'e' + a.email.toLowerCase() : null;
+    if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; });
+}
 let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
 
 async function start() {
@@ -90,31 +112,33 @@ function show() { document.querySelectorAll('#tabs button').forEach(b => b.class
 
 async function over() {
   app.innerHTML = '<p class="muted">جارٍ جمع الأرقام من المنصات…</p>';
-  const [{ data, error }, { data: L }, { data: P }] = await Promise.all([sb.rpc('itqan_sales_overview'), sb.from('itqan_leads').select('stage,next_date'), sb.from('itqan_partners').select('stage,next_date')]);
+  const [{ data, error }, { data: L }, { data: P }, HF] = await Promise.all([sb.rpc('itqan_sales_overview'), sb.from('itqan_leads').select('stage,next_date,phone,email'), sb.from('itqan_partners').select('stage,next_date'), hwkmFeed(true)]);
   if (error) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
   const ls = L || [], t = today();
   const ps = P || [];
+  const AUTO = await autoLeads(ls.map(x => x));
   const due = ls.filter(l => l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage)).length + ps.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).length;
   app.innerHTML = `<div class="kpis">
-    <div class="kpi"><small>عملاء محتملون</small><b>${num(ls.length)}</b></div>
+    <div class="kpi"><small>عملاء محتملون</small><b>${num(ls.length + AUTO.length)}</b></div>
     <div class="kpi ${due ? 'alert' : ''}"><small>متابعات اليوم أو متأخرة</small><b>${num(due)}</b></div>
     <div class="kpi"><small>شراكات قيد التفاوض</small><b>${num(ps.filter(p => !["اتفاقية موقعة","متوقفة","فكرة"].includes(p.stage)).length)}</b></div><div class="kpi"><small>اتفاقيات موقعة</small><b>${num(ps.filter(p => p.stage === "اتفاقية موقعة").length)}</b></div>
     <div class="kpi"><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b></div>
     <div class="kpi"><small>آخر تحديث</small><b style="font-size:16px">${new Date(data.at).toLocaleString('ar-SA-u-ca-gregory', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</b></div></div>
     <p class="muted" style="margin:0 0 10px">لإضافة عميل تواصل بالواتساب أو الإيميل اضغط «+ عميل جديد» في الأعلى. الرقم الكبير هو الإجمالي، والأخضر بجانبه هو الجديد خلال آخر 30 يوماً.</p>
-    <div class="grid">${data.platforms.map(p => `<div class="card"><h3>${esc(p.name)}<a href="${esc(p.url)}" target="_blank" rel="noopener">فتح ←</a></h3>
+    <div class="grid"><div class="card"><h3>حوكم<a href="https://gov.hwkm.net" target="_blank" rel="noopener">فتح ←</a></h3>${HF && HF.metrics ? HF.metrics.map(m => `<div class="m"><span>${esc(m.l)}</span><span><b class="${m.t ? '' : 'z'}">${num(m.t)}</b>${m.n ? `<span class="n">+${num(m.n)}</span>` : ''}</span></div>`).join('') : '<p class="muted">تعذر جلب أرقام حوكم الآن.</p>'}</div></div>${data.platforms.map(p => `<div class="card"><h3>${esc(p.name)}<a href="${esc(p.url)}" target="_blank" rel="noopener">فتح ←</a></h3>
       ${p.metrics.map(m => `<div class="m"><span>${esc(m.l)}</span><span><b class="${m.t ? '' : 'z'}">${num(m.t)}</b>${m.n ? `<span class="n">+${num(m.n)}</span>` : ''}</span></div>`).join('')}</div>`).join('')}
-      <div class="card"><h3>حوكم</h3><p class="muted" style="font-size:14px">أرقام حوكم في قاعدة بيانات منفصلة، وتُضاف هنا بعد ربطها. حتى ذلك الحين تُتابع عملاء حوكم من تبويب «حوكم».</p><button class="btn o s" onclick="TAB='hwkm';show()">عملاء حوكم المحتملون</button></div></div>`;
+      `;
 }
 
 async function leads(fixed) {
   const { data, error } = await sb.from('itqan_leads').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
   if (error) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
-  const all = data || [], t = today();
+  const manual = data || [], t = today();
+  const all = manual.concat(await autoLeads(manual));
   if (fixed) LF.p = fixed;
   const rows = all.filter(l => (!LF.p || l.platform === LF.p) && (!LF.s || l.stage === LF.s) && (!LF.q || (l.name + ' ' + (l.org || '') + ' ' + (l.phone || '') + ' ' + (l.email || '')).includes(LF.q)));
   const scope = all.filter(l => !LF.p || l.platform === LF.p);
-  app.innerHTML = `${fixed ? '<div class="note">عملاء حوكم المحتملون. الأرقام التلقائية من منصة حوكم نفسها تُربط لاحقاً.</div>' : ''}
+  app.innerHTML = `${fixed ? '<div class="note">كل من سجّل في حوكم يظهر هنا تلقائياً بعلامة «تلقائي». اضغط «متابعة» لتبدأ متابعته وتحدد موعداً ومرحلة.</div>' : ''}
     <div class="pipe">${STAGES.map((s, i) => `<div><span class="pill s${i}">${s}</span><b>${num(scope.filter(l => l.stage === s).length)}</b></div>`).join('')}</div>
     <div class="bar">${fixed ? '' : `<select id="fp"><option value="">كل المنصات</option>${opts(PLATS, LF.p)}</select>`}
       <select id="fs"><option value="">كل المراحل</option>${opts(STAGES, LF.s)}</select>
@@ -122,16 +146,17 @@ async function leads(fixed) {
       <button class="btn g" id="add">+ عميل محتمل</button></div>
     <div class="wrapx"><table><thead><tr><th>العميل</th><th>المنصة</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>القيمة (ر.س)</th><th></th></tr></thead><tbody>
     ${rows.length ? rows.map(l => { const late = l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage);
-      return `<tr class="${late ? 'due' : ''}"><td><b>${esc(l.name)}</b>${l.org ? `<div class="muted">${esc(l.org)}</div>` : ''}</td><td>${esc(l.platform)}</td>
+      return `<tr class="${late ? 'due' : ''}"><td><b>${esc(l.name)}</b>${l.auto ? ' <span class="pill" title="أُضيف تلقائياً لأنه سجّل في المنصة">تلقائي</span>' : ''}${l.org ? `<div class="muted">${esc(l.org)}</div>` : ''}</td><td>${esc(l.platform)}</td>
       <td><span class="pill s${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span></td><td class="${late ? 'late' : ''}">${l.next_date ? (l.next_date === t ? 'اليوم' : esc(l.next_date)) : '—'}</td>
       <td>${esc(l.next_step || '')}</td><td>${esc(l.owner || '')}</td><td dir="ltr" style="text-align:right">${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}${l.email ? `<div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></div>` : ''}${l.source ? `<div class="muted" dir="rtl">${esc(l.source)}</div>` : ''}</td>
-      <td>${l.value ? num(l.value) : ''}</td><td><button class="btn o s" data-ed="${l.id}">تعديل</button></td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا يوجد عملاء محتملون بعد. أضف أول واحد.</td></tr>'}
+      <td>${l.value ? num(l.value) : ''}</td><td>${l.auto ? `<button class="btn g s" data-auto="${all.indexOf(l)}">متابعة</button>` : `<button class="btn o s" data-ed="${l.id}">تعديل</button>`}</td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا يوجد عملاء محتملون بعد. أضف أول واحد.</td></tr>'}
     </tbody></table></div>`;
   if ($('#fp')) $('#fp').onchange = e => { LF.p = e.target.value; leads(); };
   $('#fs').onchange = e => { LF.s = e.target.value; leads(fixed); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); leads(fixed); };
   $('#add').onclick = () => edit(null, fixed);
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => edit(all.find(l => l.id == b.dataset.ed), fixed));
+  document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { const a = { ...all[+b.dataset.auto] }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; edit(a, fixed); });
 }
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
