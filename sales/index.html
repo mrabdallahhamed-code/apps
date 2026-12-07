@@ -48,6 +48,26 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .pipe{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.pipe div{flex:1;min-width:110px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.pipe b{display:block;font-size:22px}
 .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none}.toast.on{display:block}
 .note{background:#fff8e8;border:1px solid #f0dfb5;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+
+.ov-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.ov-head h2{margin:0;font-size:19px}
+.ov-today{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.ov-due{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:10px}
+.ov-item{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fcfbf8}
+.ov-item b{font-size:15px}.ov-tag{font-size:12px;color:var(--muted);margin-inline-start:8px}.ov-item .muted{font-size:13px;margin-top:3px}
+.ov-act{display:flex;flex-direction:column;align-items:flex-end;gap:6px;white-space:nowrap}.ov-today-d{color:var(--warn);font-weight:700}
+.ov-ok{margin:0;color:var(--ok);font-weight:700}.ov-fresh{margin:12px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-size:14px}.ov-fresh a{color:var(--brand)}
+.ov-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.ov-kpis>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}.ov-kpis small{color:var(--muted);font-size:13px}
+.ov-kpis b{display:block;font-size:30px;font-weight:800;margin:4px 0 2px;color:var(--brand)}.ov-kpis b i{font-size:14px;font-style:normal;color:var(--muted)}.ov-kpis span{font-size:12px}
+@media(max-width:800px){.ov-kpis{grid-template-columns:1fr 1fr}}
+.ov-plat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.ov-t{border:0;border-radius:0}.ov-t th{background:transparent;color:var(--muted);font-weight:500;font-size:13px;border-bottom:2px solid var(--line)}
+.ov-t td{font-size:15px;padding:12px 10px}.ov-row{cursor:pointer}.ov-row:hover td{background:#f8f6f0}.ov-row.open td{background:#f3f1ea}
+.ov-t tbody.dim td{color:#a3abab}.ov-t tbody.dim b{font-weight:500}.up{color:var(--ok);font-weight:700}
+.ov-det td{background:#faf9f5;padding:14px}.ov-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.ov-mgrid div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.ov-mgrid small{display:block;color:var(--muted);font-size:12px}.ov-mgrid b{font-size:18px}.ov-mgrid .up{font-size:12px;margin-inline-start:6px}
+.ov-det a{color:var(--brand);font-size:14px}
+.ov-t th:not(:first-child),.ov-t .ov-row td:not(:first-child){text-align:center}.ov-t th:nth-child(4),.ov-t .ov-row td:nth-child(4){text-align:start}
 </style>
 </head>
 <body>
@@ -59,7 +79,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 const sb = supabase.createClient('https://fpjaupjwikaaxehcqprk.supabase.co', 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT');
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = n => Number(n || 0).toLocaleString('ar-SA', { maximumFractionDigits: 0 });
+const num = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
 const PLATS = ['خدمات إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','سجّل في المنصة','عميل فعّال','غير مهتم'];
@@ -115,22 +135,54 @@ function show() { document.querySelectorAll('#tabs button').forEach(b => b.class
 
 async function over() {
   app.innerHTML = '<p class="muted">جارٍ جمع الأرقام من المنصات…</p>';
-  const [{ data, error }, { data: L }, { data: P }, HF] = await Promise.all([sb.rpc('itqan_sales_overview'), sb.from('itqan_leads').select('stage,next_date,phone,email'), sb.from('itqan_partners').select('stage,next_date'), hwkmFeed(true)]);
+  const [{ data, error }, { data: L }, { data: P }, HF] = await Promise.all([sb.rpc('itqan_sales_overview'),
+    sb.from('itqan_leads').select('name,org,platform,stage,next_date,next_step,phone,email'), sb.from('itqan_partners').select('company,platform,stage,next_date,next_step,phone,email'), hwkmFeed(true)]);
   if (error) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
-  const ls = L || [], t = today();
-  const ps = P || [];
+  const ls = L || [], ps = P || [], t = today();
   const AUTO = await autoLeads(ls.map(x => x));
-  const due = ls.filter(l => l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage)).length + ps.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).length;
-  app.innerHTML = `<div class="kpis">
-    <div class="kpi"><small>عملاء محتملون</small><b>${num(ls.length + AUTO.length)}</b></div>
-    <div class="kpi ${due ? 'alert' : ''}"><small>متابعات اليوم أو متأخرة</small><b>${num(due)}</b></div>
-    <div class="kpi"><small>شراكات قيد التفاوض</small><b>${num(ps.filter(p => !["اتفاقية موقعة","متوقفة","فكرة"].includes(p.stage)).length)}</b></div><div class="kpi"><small>اتفاقيات موقعة</small><b>${num(ps.filter(p => p.stage === "اتفاقية موقعة").length)}</b></div>
-    <div class="kpi"><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b></div>
-    <div class="kpi"><small>آخر تحديث</small><b style="font-size:16px">${new Date(data.at).toLocaleString('ar-SA-u-ca-gregory', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</b></div></div>
-    <p class="muted" style="margin:0 0 10px">لإضافة عميل تواصل بالواتساب أو الإيميل اضغط «+ عميل جديد» في الأعلى. الرقم الكبير هو الإجمالي، والأخضر بجانبه هو الجديد خلال آخر 30 يوماً.</p>
-    <div class="grid"><div class="card"><h3>حوكم<a href="https://gov.hwkm.net" target="_blank" rel="noopener">فتح ←</a></h3>${HF && HF.metrics ? HF.metrics.map(m => `<div class="m"><span>${esc(m.l)}</span><span><b class="${m.t ? '' : 'z'}">${num(m.t)}</b>${m.n ? `<span class="n">+${num(m.n)}</span>` : ''}</span></div>`).join('') : '<p class="muted">تعذر جلب أرقام حوكم الآن.</p>'}</div></div>${data.platforms.map(p => `<div class="card"><h3>${esc(p.name)}<a href="${esc(p.url)}" target="_blank" rel="noopener">فتح ←</a></h3>
-      ${p.metrics.map(m => `<div class="m"><span>${esc(m.l)}</span><span><b class="${m.t ? '' : 'z'}">${num(m.t)}</b>${m.n ? `<span class="n">+${num(m.n)}</span>` : ''}</span></div>`).join('')}</div>`).join('')}
-      `;
+  const openL = l => !['عميل فعّال','غير مهتم'].includes(l.stage), openP = p => !['اتفاقية موقعة','متوقفة'].includes(p.stage);
+  const due = ls.filter(l => l.next_date && l.next_date <= t && openL(l)).map(l => ({ ...l, what: 'عميل' }))
+    .concat(ps.filter(p => p.next_date && p.next_date <= t && openP(p)).map(p => ({ ...p, name: p.company, what: 'شراكة' })))
+    .sort((a, b) => a.next_date.localeCompare(b.next_date));
+  const fresh = AUTO.filter(a => a.created_at && (Date.now() - new Date(a.created_at)) < 7 * 864e5);
+  // المنصات: صف لكل منصة
+  const KEY = { estirdad: 'ديون مرفوعة', rukn: 'طلبات', rafeeq: 'طلبات الأسر', simam: 'طلبات', mubtada: 'عقود', store: 'طلبات خدمات', wathiq: 'مكاتب محاماة', afandi: 'فرص منشورة', alphastar: 'اهتمامات', hwkm: 'شركات مشتركة' };
+  const plats = data.platforms.slice();
+  if (HF && HF.metrics) plats.unshift({ key: 'hwkm', name: 'حوكم', url: 'https://gov.hwkm.net', metrics: HF.metrics });
+  const money = p => p.metrics.filter(m => /ر\.س/.test(m.l) && /مدفوع|اشتراك/.test(m.l)).reduce((s, m) => s + Number(m.t || 0), 0);
+  const rows = plats.map(p => { const k = p.metrics.find(m => m.l === KEY[p.key]) || p.metrics[0];
+    return { p, leads: AUTO.filter(a => a.platform === p.name).length + ls.filter(l => l.platform === p.name).length, nw: Number(p.metrics[0].n || 0), k, rev: money(p) }; })
+    .sort((a, b) => (b.leads + b.nw + b.rev) - (a.leads + a.nw + a.rev));
+  const totRev = rows.reduce((s, r) => s + r.rev, 0);
+  const wa = ph => ph ? `https://wa.me/${String(ph).replace(/\D/g, '').replace(/^0/, '966')}` : '';
+  app.innerHTML = `
+  <section class="ov-today">
+    <div class="ov-head"><h2>متابعات اليوم</h2><span class="muted">${due.length ? `${num(due.length)} بحاجة لتواصل` : ''}</span></div>
+    ${due.length ? `<div class="ov-due">${due.slice(0, 6).map(d => `<div class="ov-item">
+        <div><b>${esc(d.name)}</b><span class="ov-tag">${esc(d.what)} · ${esc(d.platform || '')}</span><div class="muted">${esc(d.next_step || 'بلا خطوة محددة')}</div></div>
+        <div class="ov-act"><span class="${d.next_date < t ? 'late' : 'ov-today-d'}">${d.next_date < t ? 'متأخرة' : 'اليوم'}</span>${d.phone ? `<a class="btn o s" href="${wa(d.phone)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div></div>`).join('')}</div>
+      ${due.length > 6 ? `<button class="btn o s" onclick="TAB='leads';show()">عرض الكل (${num(due.length)})</button>` : ''}`
+    : '<p class="ov-ok">لا توجد متابعات متأخرة. أحسنتم.</p>'}
+    ${fresh.length ? `<p class="ov-fresh">🆕 ${num(fresh.length)} ${fresh.length === 1 ? 'شخص سجّل' : 'أشخاص سجّلوا'} في المنصات خلال آخر 7 أيام: ${fresh.slice(0, 4).map(f => `<b>${esc(f.name)}</b> (${esc(f.platform)})`).join('، ')}${fresh.length > 4 ? '…' : ''} <a href="#" onclick="TAB='leads';show();return false">تابعهم ←</a></p>` : ''}
+  </section>
+  <div class="ov-kpis">
+    <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} سجّلوا في المنصات</span></div>
+    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">من المتابعة اليدوية</span></div>
+    <div><small>شراكات نشطة</small><b>${num(ps.filter(p => !['متوقفة','فكرة'].includes(p.stage)).length)}</b><span class="muted">${num(ps.filter(p => p.stage === 'اتفاقية موقعة').length)} اتفاقية موقعة</span></div>
+    <div><small>مدفوعات مسجّلة في المنصات</small><b>${num(totRev)} <i>ر.س</i></b><span class="muted">إجمالي ما سُجّل دفعه</span></div>
+  </div>
+  <section class="ov-plat">
+    <div class="ov-head"><h2>المنصات</h2><span class="muted">اضغط على أي منصة لرؤية تفاصيلها · آخر تحديث ${new Date(data.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</span></div>
+    <div class="wrapx"><table class="ov-t"><thead><tr><th>المنصة</th><th>عملاء محتملون</th><th>جدد خلال 30 يوماً</th><th>أهم مؤشر</th><th>المدفوعات (ر.س)</th></tr></thead>
+    ${rows.map((r, i) => { const dim = !r.leads && !r.nw && !Number(r.k.t) && !r.rev;
+      return `<tbody class="${dim ? 'dim' : ''}"><tr class="ov-row" data-i="${i}"><td><b>${esc(r.p.name)}</b></td><td>${num(r.leads)}</td><td>${r.nw ? `<span class="up" dir="ltr">+${num(r.nw)}</span>` : '<span class="muted">—</span>'}</td>
+        <td>${num(r.k.t)} <span class="muted">${esc(r.k.l)}</span></td><td>${r.rev ? num(r.rev) : '<span class="muted">—</span>'}</td></tr>
+        <tr class="ov-det" hidden><td colspan="5"><div class="ov-mgrid">${r.p.metrics.map(m => `<div><small>${esc(m.l)}</small><b>${num(m.t)}</b>${m.n ? `<span class="up" dir="ltr">+${num(m.n)}</span>` : ''}</div>`).join('')}</div>
+        <a href="${esc(r.p.url)}" target="_blank" rel="noopener">فتح ${esc(r.p.name)} ←</a></td></tr></tbody>`; }).join('')}
+    </table></div>
+    ${HF && HF.metrics ? '' : '<p class="muted">تعذر جلب أرقام حوكم الآن.</p>'}
+  </section>`;
+  document.querySelectorAll('.ov-row').forEach(tr => tr.onclick = () => { const d = tr.nextElementSibling; d.hidden = !d.hidden; tr.classList.toggle('open', !d.hidden); });
 }
 
 async function leads(fixed) {
