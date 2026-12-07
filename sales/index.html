@@ -51,7 +51,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>لوحة المبيعات</h1><small>إتقان · داخلي</small><span class="sp"></span><small id="who"></small><button id="out" hidden>خروج</button></header>
+<header><h1>لوحة المبيعات</h1><small>إتقان · داخلي</small><span class="sp"></span><button id="hadd" hidden style="background:var(--accent);border-color:var(--accent);font-weight:700">+ عميل جديد</button><small id="who"></small><button id="out" hidden>خروج</button></header>
 <nav id="tabs" hidden><button data-t="over" class="on">نظرة عامة</button><button data-t="leads">العملاء المحتملون</button><button data-t="hwkm">حوكم</button></nav>
 <main id="app"><p class="muted">جارٍ التحميل…</p></main>
 <div id="modal"><div id="mbox"></div></div><div class="toast" id="toast"></div>
@@ -63,7 +63,7 @@ const num = n => Number(n || 0).toLocaleString('ar-SA', { maximumFractionDigits:
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
 const PLATS = ['خدمات إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','سجّل في المنصة','عميل فعّال','غير مهتم'];
-const SOURCES = ['واتساب','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل من نفسه','أخرى'];
+const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
 let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
@@ -74,7 +74,7 @@ async function start() {
   const { data: ok } = await sb.rpc('itqan_is_team');
   $('#who').textContent = session.user.email; $('#out').hidden = false;
   if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة لفريق إتقان فقط</h3><p class="muted">حسابك ليس ضمن الفريق.</p></div>'; return; }
-  $('#tabs').hidden = false; show();
+  $('#tabs').hidden = false; $('#hadd').hidden = false; show();
 }
 function login() {
   app.innerHTML = `<div class="card auth"><h3>دخول فريق إتقان</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required><div id="cap" style="margin-top:10px"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form><p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p></div>`;
@@ -97,7 +97,7 @@ async function over() {
     <div class="kpi ${due ? 'alert' : ''}"><small>متابعات اليوم أو متأخرة</small><b>${num(due)}</b></div>
     <div class="kpi"><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b></div>
     <div class="kpi"><small>آخر تحديث</small><b style="font-size:16px">${new Date(data.at).toLocaleString('ar-SA-u-ca-gregory', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</b></div></div>
-    <p class="muted" style="margin:0 0 10px">الرقم الكبير هو الإجمالي، والأخضر بجانبه هو الجديد خلال آخر 30 يوماً.</p>
+    <p class="muted" style="margin:0 0 10px">لإضافة عميل تواصل بالواتساب أو الإيميل اضغط «+ عميل جديد» في الأعلى. الرقم الكبير هو الإجمالي، والأخضر بجانبه هو الجديد خلال آخر 30 يوماً.</p>
     <div class="grid">${data.platforms.map(p => `<div class="card"><h3>${esc(p.name)}<a href="${esc(p.url)}" target="_blank" rel="noopener">فتح ←</a></h3>
       ${p.metrics.map(m => `<div class="m"><span>${esc(m.l)}</span><span><b class="${m.t ? '' : 'z'}">${num(m.t)}</b>${m.n ? `<span class="n">+${num(m.n)}</span>` : ''}</span></div>`).join('')}</div>`).join('')}
       <div class="card"><h3>حوكم</h3><p class="muted" style="font-size:14px">أرقام حوكم في قاعدة بيانات منفصلة، وتُضاف هنا بعد ربطها. حتى ذلك الحين تُتابع عملاء حوكم من تبويب «حوكم».</p><button class="btn o s" onclick="TAB='hwkm';show()">عملاء حوكم المحتملون</button></div></div>`;
@@ -108,19 +108,19 @@ async function leads(fixed) {
   if (error) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
   const all = data || [], t = today();
   if (fixed) LF.p = fixed;
-  const rows = all.filter(l => (!LF.p || l.platform === LF.p) && (!LF.s || l.stage === LF.s) && (!LF.q || (l.name + ' ' + (l.org || '') + ' ' + (l.phone || '')).includes(LF.q)));
+  const rows = all.filter(l => (!LF.p || l.platform === LF.p) && (!LF.s || l.stage === LF.s) && (!LF.q || (l.name + ' ' + (l.org || '') + ' ' + (l.phone || '') + ' ' + (l.email || '')).includes(LF.q)));
   const scope = all.filter(l => !LF.p || l.platform === LF.p);
   app.innerHTML = `${fixed ? '<div class="note">عملاء حوكم المحتملون. الأرقام التلقائية من منصة حوكم نفسها تُربط لاحقاً.</div>' : ''}
     <div class="pipe">${STAGES.map((s, i) => `<div><span class="pill s${i}">${s}</span><b>${num(scope.filter(l => l.stage === s).length)}</b></div>`).join('')}</div>
     <div class="bar">${fixed ? '' : `<select id="fp"><option value="">كل المنصات</option>${opts(PLATS, LF.p)}</select>`}
       <select id="fs"><option value="">كل المراحل</option>${opts(STAGES, LF.s)}</select>
-      <input id="fq" placeholder="بحث بالاسم أو الجوال" value="${esc(LF.q)}"><span style="flex:1"></span>
+      <input id="fq" placeholder="بحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"><span style="flex:1"></span>
       <button class="btn g" id="add">+ عميل محتمل</button></div>
-    <div class="wrapx"><table><thead><tr><th>العميل</th><th>المنصة</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>الجوال</th><th>القيمة (ر.س)</th><th></th></tr></thead><tbody>
+    <div class="wrapx"><table><thead><tr><th>العميل</th><th>المنصة</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>القيمة (ر.س)</th><th></th></tr></thead><tbody>
     ${rows.length ? rows.map(l => { const late = l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage);
       return `<tr class="${late ? 'due' : ''}"><td><b>${esc(l.name)}</b>${l.org ? `<div class="muted">${esc(l.org)}</div>` : ''}</td><td>${esc(l.platform)}</td>
       <td><span class="pill s${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span></td><td class="${late ? 'late' : ''}">${l.next_date ? (l.next_date === t ? 'اليوم' : esc(l.next_date)) : '—'}</td>
-      <td>${esc(l.next_step || '')}</td><td>${esc(l.owner || '')}</td><td dir="ltr" style="text-align:right">${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}</td>
+      <td>${esc(l.next_step || '')}</td><td>${esc(l.owner || '')}</td><td dir="ltr" style="text-align:right">${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}${l.email ? `<div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></div>` : ''}${l.source ? `<div class="muted" dir="rtl">${esc(l.source)}</div>` : ''}</td>
       <td>${l.value ? num(l.value) : ''}</td><td><button class="btn o s" data-ed="${l.id}">تعديل</button></td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا يوجد عملاء محتملون بعد. أضف أول واحد.</td></tr>'}
     </tbody></table></div>`;
   if ($('#fp')) $('#fp').onchange = e => { LF.p = e.target.value; leads(); };
@@ -132,11 +132,11 @@ async function leads(fixed) {
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
 function edit(l, fixed) {
-  l = l || { platform: fixed || LF.p || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: 'نسمة' };
+  l = l || { platform: fixed || LF.p || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: 'نسمة', source: 'واتساب' };
   $('#mbox').innerHTML = `<h3 style="margin:0">${l.id ? 'تعديل عميل محتمل' : 'عميل محتمل جديد'}</h3><form id="ef">
     <div class="g2"><div><label>الاسم</label><input name="name" required minlength="2" value="${esc(l.name)}"></div><div><label>الجهة / الشركة</label><input name="org" value="${esc(l.org)}"></div>
-    <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PLATS, l.platform)}</select></div>
-    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>المصدر</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
+    <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PLATS, l.platform)}</select></div>
+    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>كيف تواصل معنا</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
     <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول</label><input name="owner" value="${esc(l.owner)}"></div>
     <div><label>القيمة المتوقعة (ر.س)</label><input name="value" type="number" min="0" value="${esc(l.value)}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(l.next_step)}">
@@ -152,6 +152,7 @@ function edit(l, fixed) {
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; show(); });
+$('#hadd').onclick = () => edit(null, TAB === 'hwkm' ? 'حوكم' : '');
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
 start();
