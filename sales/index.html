@@ -68,6 +68,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .ov-mgrid div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.ov-mgrid small{display:block;color:var(--muted);font-size:12px}.ov-mgrid b{font-size:18px}.ov-mgrid .up{font-size:12px;margin-inline-start:6px}
 .ov-det a{color:var(--brand);font-size:14px}
 .ov-t th:not(:first-child),.ov-t .ov-row td:not(:first-child){text-align:center}.ov-t th:nth-child(4),.ov-t .ov-row td:nth-child(4){text-align:start}
+.tl{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}.tl-i{border-inline-start:3px solid var(--line);padding:4px 10px}.tl-h{font-size:12px;color:var(--muted);margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -199,18 +200,19 @@ async function leads(fixed) {
       <select id="fs"><option value="">كل المراحل</option>${opts(STAGES, LF.s)}</select>
       <input id="fq" placeholder="بحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"><span style="flex:1"></span>${OWNER ? '<button class="btn o" id="hidden">المحذوفون</button>' : ''}
       <button class="btn g" id="add">+ عميل محتمل</button></div>
-    <div class="wrapx"><table><thead><tr><th>العميل</th><th>المنصة</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>القيمة (ر.س)</th><th></th></tr></thead><tbody>
+    <div class="wrapx"><table><thead><tr><th>العميل</th><th>المنصة</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>القيمة (ر.س)</th><th></th></tr></thead><tbody>
     ${rows.length ? rows.map(l => { const late = l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage);
       return `<tr class="${late ? 'due' : ''}"><td><b>${esc(l.name)}</b>${l.auto ? ' <span class="pill" title="أُضيف تلقائياً لأنه سجّل في المنصة">تلقائي</span>' : ''}${l.org ? `<div class="muted">${esc(l.org)}</div>` : ''}</td><td>${esc(l.platform)}</td>
-      <td><span class="pill s${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span></td><td class="${late ? 'late' : ''}">${l.next_date ? (l.next_date === t ? 'اليوم' : esc(l.next_date)) : '—'}</td>
+      <td><span class="pill s${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span></td><td>${lastC(l.last_contact)}</td><td class="${late ? 'late' : ''}">${l.next_date ? (l.next_date === t ? 'اليوم' : esc(l.next_date)) : '—'}</td>
       <td>${esc(l.next_step || '')}</td><td>${esc(l.owner || '')}</td><td dir="ltr" style="text-align:right">${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}${l.email ? `<div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></div>` : ''}${l.source ? `<div class="muted" dir="rtl">${esc(l.source)}</div>` : ''}</td>
-      <td>${l.value ? num(l.value) : ''}</td><td style="white-space:nowrap">${l.auto ? `<button class="btn g s" data-auto="${all.indexOf(l)}">متابعة</button>${OWNER ? ` <button class="btn o s" style="color:var(--bad)" data-hide="${all.indexOf(l)}" title="ليس عميلاً: يُخفى من اللوحة فقط">حذف</button>` : ''}` : `<button class="btn o s" data-ed="${l.id}">تعديل</button>`}</td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا يوجد عملاء محتملون بعد. أضف أول واحد.</td></tr>'}
+      <td>${l.value ? num(l.value) : ''}</td><td style="white-space:nowrap">${l.auto ? `<button class="btn g s" data-auto="${all.indexOf(l)}">متابعة</button>${OWNER ? ` <button class="btn o s" style="color:var(--bad)" data-hide="${all.indexOf(l)}" title="ليس عميلاً: يُخفى من اللوحة فقط">حذف</button>` : ''}` : `<button class="btn g s" data-log="lead:${l.id}">تحديث</button> <button class="btn o s" data-now="lead:${l.id}" title="سجّل أنك تواصلت معه اليوم">تواصلت اليوم</button> <button class="btn o s" data-ed="${l.id}">تعديل</button>`}</td></tr>`; }).join('') : '<tr><td colspan="10" class="muted">لا يوجد عملاء محتملون بعد. أضف أول واحد.</td></tr>'}
     </tbody></table></div>`;
   if ($('#fp')) $('#fp').onchange = e => { LF.p = e.target.value; leads(); };
   $('#fs').onchange = e => { LF.s = e.target.value; leads(fixed); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); leads(fixed); };
   $('#add').onclick = () => edit(null, fixed);
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => edit(all.find(l => l.id == b.dataset.ed), fixed));
+  bindLog(all);
   document.querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { const a = all[+b.dataset.hide];
     if (!confirm(`حذف «${a.name}» من اللوحة لأنه ليس عميلاً؟\nلن يُمس حسابه في ${a.platform}، ويمكن استرجاعه لاحقاً.`)) return;
     const { error } = await sb.from('itqan_leads_hidden').insert({ k: keyOf(a), label: a.name, platform: a.platform });
@@ -228,18 +230,19 @@ async function partners() {
   app.innerHTML = `<div class="pipe">${PSTAGES.map((s, i) => `<div><span class="pill s${[0,1,2,2,4,5][i]}">${s}</span><b>${num(all.filter(p => p.stage === s).length)}</b></div>`).join('')}</div>
     <div class="bar"><select id="fps"><option value="">كل المراحل</option>${opts(PSTAGES, LF.ps)}</select>
       <input id="fq" placeholder="بحث بالشركة أو الشخص" value="${esc(LF.q)}"><span style="flex:1"></span><button class="btn g" id="padd">+ شراكة جديدة</button></div>
-    <div class="wrapx"><table><thead><tr><th>الشركة</th><th>نوع التعاون</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>المنصة</th><th></th></tr></thead><tbody>
+    <div class="wrapx"><table><thead><tr><th>الشركة</th><th>نوع التعاون</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>المنصة</th><th></th></tr></thead><tbody>
     ${rows.length ? rows.map(p => { const late = p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage);
       return `<tr class="${late ? 'due' : ''}"><td><b>${esc(p.company)}</b>${p.contact ? `<div class="muted">${esc(p.contact)}</div>` : ''}</td><td>${esc(p.kind || '')}</td>
-      <td><span class="pill s${[0,1,2,2,4,5][PSTAGES.indexOf(p.stage)]}">${esc(p.stage)}</span></td><td class="${late ? 'late' : ''}">${p.next_date ? (p.next_date === t ? 'اليوم' : esc(p.next_date)) : '—'}</td>
+      <td><span class="pill s${[0,1,2,2,4,5][PSTAGES.indexOf(p.stage)]}">${esc(p.stage)}</span></td><td>${lastC(p.last_contact)}</td><td class="${late ? 'late' : ''}">${p.next_date ? (p.next_date === t ? 'اليوم' : esc(p.next_date)) : '—'}</td>
       <td>${esc(p.next_step || '')}</td><td>${esc(p.owner || '')}</td>
       <td dir="ltr" style="text-align:right">${p.phone ? `<a href="https://wa.me/${esc(p.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(p.phone)}</a>` : ''}${p.email ? `<div><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}</td>
-      <td>${esc(p.platform || '')}</td><td><button class="btn o s" data-pe="${p.id}">تعديل</button></td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا توجد شراكات بعد. أضف أول شركة.</td></tr>'}
+      <td>${esc(p.platform || '')}</td><td style="white-space:nowrap"><button class="btn g s" data-log="partner:${p.id}">تحديث</button> <button class="btn o s" data-now="partner:${p.id}">تواصلت اليوم</button> <button class="btn o s" data-pe="${p.id}">تعديل</button></td></tr>`; }).join('') : '<tr><td colspan="10" class="muted">لا توجد شراكات بعد. أضف أول شركة.</td></tr>'}
     </tbody></table></div>`;
   $('#fps').onchange = e => { LF.ps = e.target.value; partners(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
   $('#padd').onclick = () => editP(null);
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => editP(all.find(p => p.id == b.dataset.pe)));
+  bindLog(all);
 }
 function editP(p) {
   p = p || { stage: 'تواصل أولي', next_date: today(), owner: 'عبدالله' };
@@ -267,6 +270,40 @@ async function hiddenList() {
     <div style="margin-top:12px;text-align:left"><button class="btn o" id="hcx">إغلاق</button></div>`;
   $('#modal').classList.add('on'); $('#hcx').onclick = () => { $('#modal').classList.remove('on'); show(); };
   document.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => { await sb.from('itqan_leads_hidden').delete().eq('k', b.dataset.un); toast('استُرجع'); hiddenList(); });
+}
+function lastC(d) {
+  if (!d) return '<span class="muted">لم يُسجَّل</span>';
+  const days = Math.round((new Date(today()) - new Date(d)) / 864e5);
+  const txt = days === 0 ? 'اليوم' : days === 1 ? 'أمس' : `قبل ${days} يوماً`;
+  return `<span style="white-space:nowrap" class="${days > 14 ? 'late' : days > 7 ? 'ov-today-d' : ''}" title="${esc(d)}">${txt}</span>`;
+}
+function bindLog(all) {
+  document.querySelectorAll('[data-now]').forEach(b => b.onclick = async () => { const [k, id] = b.dataset.now.split(':');
+    b.disabled = true; const { error } = await sb.from('itqan_followups').insert({ [k + '_id']: +id, body: 'تم التواصل', contacted: true });
+    if (error) { b.disabled = false; return toast('تعذر التسجيل'); } toast('سُجّل التواصل اليوم'); show(); });
+  document.querySelectorAll('[data-log]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.log.split(':'); logModal(k, all.find(x => x.id == id)); });
+}
+async function logModal(k, rec) {
+  const isL = k === 'lead', ST = isL ? STAGES : PSTAGES;
+  const { data: H } = await sb.from('itqan_followups').select('*').eq(k + '_id', rec.id).order('created_at', { ascending: false });
+  $('#mbox').innerHTML = `<h3 style="margin:0 0 4px">تحديث المتابعة: ${esc(isL ? rec.name : rec.company)}</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">آخر تواصل: ${lastC(rec.last_contact)} · المرحلة الحالية: ${esc(rec.stage)}</p>
+    <form id="lgf"><label>ماذا حدث في المتابعة؟</label><textarea name="body" rows="3" required placeholder="مثال: اتصلت به، طلب عرض سعر وسيرد يوم الأحد"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="contacted" checked style="width:auto"> تم التواصل معه اليوم</label>
+    <div class="g2"><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div><div><label>المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div></div>
+    <label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}">
+    <div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1"></span><button type="button" class="btn o" id="lgx">إغلاق</button><button class="btn">حفظ التحديث</button></div></form>
+    <h4 style="margin:18px 0 8px">سجل المتابعة</h4>
+    <div class="tl">${(H || []).length ? H.map(h => `<div class="tl-i"><div class="tl-h"><b>${esc(new Date(h.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh' }))}</b> · ${esc(h.author || '')}${h.contacted ? ' <span class="pill s3">تواصل</span>' : ''}</div><div style="white-space:pre-line">${esc(h.body)}</div></div>`).join('') : '<p class="muted">لا توجد تحديثات بعد.</p>'}</div>`;
+  $('#modal').classList.add('on');
+  $('#lgx').onclick = () => { $('#modal').classList.remove('on'); show(); };
+  $('#lgf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.submitter; btn.disabled = true;
+    const ins = await sb.from('itqan_followups').insert({ [k + '_id']: rec.id, body: f.body.trim(), contacted: !!f.contacted });
+    if (ins.error) { btn.disabled = false; return toast('تعذر الحفظ'); }
+    const patch = { stage: f.stage, next_date: f.next_date || null, next_step: f.next_step.trim() || null };
+    if (patch.stage !== rec.stage || patch.next_date !== (rec.next_date || null) || patch.next_step !== (rec.next_step || null))
+      await sb.from(isL ? 'itqan_leads' : 'itqan_partners').update(patch).eq('id', rec.id);
+    toast('حُفظ التحديث'); const { data: fresh } = await sb.from(isL ? 'itqan_leads' : 'itqan_partners').select('*').eq('id', rec.id).single(); logModal(k, fresh || rec); };
 }
 function edit(l, fixed) {
   l = l || { platform: fixed || LF.p || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: 'نسمة', source: 'واتساب' };
