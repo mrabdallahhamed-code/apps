@@ -245,7 +245,7 @@ async function leads(fixed) {
   const rows = all.filter(l => (!LF.p || l.platform === LF.p) && (!LF.s || l.stage === LF.s) && (!LF.q || (l.name + ' ' + (l.org || '') + ' ' + (l.phone || '') + ' ' + (l.email || '')).includes(LF.q)));
   const scope = all.filter(l => !LF.p || l.platform === LF.p);
   const cnt = { all: scope.length }; STAGES.forEach(x => cnt[x] = scope.filter(l => l.stage === x).length);
-  const R = (l) => ({ x: l, o: { key: 'L' + all.indexOf(l), title: l.name, sub: l.org, col2: l.platform, auto: l.auto, stage: l.stage, stageCls: 's' + STAGES.indexOf(l.stage),
+  const R = (l) => ({ x: l, o: { key: 'L' + all.indexOf(l), title: l.auto && l.org ? l.org : l.name, sub: l.auto && l.org ? l.name : l.org, col2: l.platform, auto: l.auto, stage: l.stage, stageCls: 's' + STAGES.indexOf(l.stage),
     late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) } });
   const man = rows.filter(l => !l.auto), au = rows.filter(l => l.auto);
   const lateR = man.filter(l => R(l).o.late), activeR = man.filter(l => !R(l).o.late && !['عميل فعّال','غير مهتم'].includes(l.stage)), doneR = man.filter(l => ['عميل فعّال','غير مهتم'].includes(l.stage));
