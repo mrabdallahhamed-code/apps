@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>لوحة المبيعات | إتقان (داخلي)</title>
+<title>لوحة المبيعات والشراكات | إتقان (خاص)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -51,8 +51,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>لوحة المبيعات</h1><small>إتقان · داخلي</small><span class="sp"></span><button id="hadd" hidden style="background:var(--accent);border-color:var(--accent);font-weight:700">+ عميل جديد</button><small id="who"></small><button id="out" hidden>خروج</button></header>
-<nav id="tabs" hidden><button data-t="over" class="on">نظرة عامة</button><button data-t="leads">العملاء المحتملون</button><button data-t="hwkm">حوكم</button></nav>
+<header><h1>المبيعات والشراكات</h1><small>إتقان · خاص</small><span class="sp"></span><button id="hadd" hidden style="background:var(--accent);border-color:var(--accent);font-weight:700">+ عميل جديد</button><small id="who"></small><button id="out" hidden>خروج</button></header>
+<nav id="tabs" hidden><button data-t="over" class="on">نظرة عامة</button><button data-t="leads">العملاء المحتملون</button><button data-t="partners">الشراكات</button><button data-t="hwkm">حوكم</button></nav>
 <main id="app"><p class="muted">جارٍ التحميل…</p></main>
 <div id="modal"><div id="mbox"></div></div><div class="toast" id="toast"></div>
 <script>
@@ -64,6 +64,8 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const PLATS = ['خدمات إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','سجّل في المنصة','عميل فعّال','غير مهتم'];
 const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
+const PSTAGES = ['فكرة','تواصل أولي','اجتماع','عرض شراكة','اتفاقية موقعة','متوقفة'];
+const PKINDS = ['إحالة عملاء','تكامل منصات','خدمة مشتركة','توزيع / وكالة','رعاية / تسويق مشترك','استثمار','أخرى'];
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
 let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
@@ -71,30 +73,32 @@ let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
-  const { data: ok } = await sb.rpc('itqan_is_team');
+  const { data: ok } = await sb.rpc('itqan_sales_ok');
   $('#who').textContent = session.user.email; $('#out').hidden = false;
-  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة لفريق إتقان فقط</h3><p class="muted">حسابك ليس ضمن الفريق.</p></div>'; return; }
+  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك لا يملك صلاحية الدخول إليها.</p></div>'; return; }
   $('#tabs').hidden = false; $('#hadd').hidden = false; show();
 }
 function login() {
-  app.innerHTML = `<div class="card auth"><h3>دخول فريق إتقان</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required><div id="cap" style="margin-top:10px"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form><p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p></div>`;
+  app.innerHTML = `<div class="card auth"><h3>دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required><div id="cap" style="margin-top:10px"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form><p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p></div>`;
   const mount = () => window.turnstile ? turnstile.render('#cap', { sitekey: '0x4AAAAAAFRT2YVtaGHaOlpq', language: 'ar', callback: t => capTok = t }) : setTimeout(mount, 300); mount();
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
     if (error) { $('#lerr').textContent = 'تعذر الدخول: تأكد من البريد وكلمة المرور'; try { turnstile.reset(); } catch (x) {} return; }
     start(); };
 }
-function show() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm })[TAB](); }
+function show() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
 
 async function over() {
   app.innerHTML = '<p class="muted">جارٍ جمع الأرقام من المنصات…</p>';
-  const [{ data, error }, { data: L }] = await Promise.all([sb.rpc('itqan_sales_overview'), sb.from('itqan_leads').select('stage,next_date')]);
+  const [{ data, error }, { data: L }, { data: P }] = await Promise.all([sb.rpc('itqan_sales_overview'), sb.from('itqan_leads').select('stage,next_date'), sb.from('itqan_partners').select('stage,next_date')]);
   if (error) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
   const ls = L || [], t = today();
-  const due = ls.filter(l => l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage)).length;
+  const ps = P || [];
+  const due = ls.filter(l => l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage)).length + ps.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).length;
   app.innerHTML = `<div class="kpis">
     <div class="kpi"><small>عملاء محتملون</small><b>${num(ls.length)}</b></div>
     <div class="kpi ${due ? 'alert' : ''}"><small>متابعات اليوم أو متأخرة</small><b>${num(due)}</b></div>
+    <div class="kpi"><small>شراكات قيد التفاوض</small><b>${num(ps.filter(p => !["اتفاقية موقعة","متوقفة","فكرة"].includes(p.stage)).length)}</b></div><div class="kpi"><small>اتفاقيات موقعة</small><b>${num(ps.filter(p => p.stage === "اتفاقية موقعة").length)}</b></div>
     <div class="kpi"><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b></div>
     <div class="kpi"><small>آخر تحديث</small><b style="font-size:16px">${new Date(data.at).toLocaleString('ar-SA-u-ca-gregory', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</b></div></div>
     <p class="muted" style="margin:0 0 10px">لإضافة عميل تواصل بالواتساب أو الإيميل اضغط «+ عميل جديد» في الأعلى. الرقم الكبير هو الإجمالي، والأخضر بجانبه هو الجديد خلال آخر 30 يوماً.</p>
@@ -131,6 +135,46 @@ async function leads(fixed) {
 }
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
+async function partners() {
+  const { data, error } = await sb.from('itqan_partners').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+  if (error) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
+  const all = data || [], t = today();
+  const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
+  app.innerHTML = `<div class="pipe">${PSTAGES.map((s, i) => `<div><span class="pill s${[0,1,2,2,4,5][i]}">${s}</span><b>${num(all.filter(p => p.stage === s).length)}</b></div>`).join('')}</div>
+    <div class="bar"><select id="fps"><option value="">كل المراحل</option>${opts(PSTAGES, LF.ps)}</select>
+      <input id="fq" placeholder="بحث بالشركة أو الشخص" value="${esc(LF.q)}"><span style="flex:1"></span><button class="btn g" id="padd">+ شراكة جديدة</button></div>
+    <div class="wrapx"><table><thead><tr><th>الشركة</th><th>نوع التعاون</th><th>المرحلة</th><th>المتابعة</th><th>الخطوة التالية</th><th>المسؤول</th><th>التواصل</th><th>المنصة</th><th></th></tr></thead><tbody>
+    ${rows.length ? rows.map(p => { const late = p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage);
+      return `<tr class="${late ? 'due' : ''}"><td><b>${esc(p.company)}</b>${p.contact ? `<div class="muted">${esc(p.contact)}</div>` : ''}</td><td>${esc(p.kind || '')}</td>
+      <td><span class="pill s${[0,1,2,2,4,5][PSTAGES.indexOf(p.stage)]}">${esc(p.stage)}</span></td><td class="${late ? 'late' : ''}">${p.next_date ? (p.next_date === t ? 'اليوم' : esc(p.next_date)) : '—'}</td>
+      <td>${esc(p.next_step || '')}</td><td>${esc(p.owner || '')}</td>
+      <td dir="ltr" style="text-align:right">${p.phone ? `<a href="https://wa.me/${esc(p.phone.replace(/\D/g, '').replace(/^0/, '966'))}" target="_blank" rel="noopener">${esc(p.phone)}</a>` : ''}${p.email ? `<div><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}</td>
+      <td>${esc(p.platform || '')}</td><td><button class="btn o s" data-pe="${p.id}">تعديل</button></td></tr>`; }).join('') : '<tr><td colspan="9" class="muted">لا توجد شراكات بعد. أضف أول شركة.</td></tr>'}
+    </tbody></table></div>`;
+  $('#fps').onchange = e => { LF.ps = e.target.value; partners(); };
+  $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
+  $('#padd').onclick = () => editP(null);
+  document.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => editP(all.find(p => p.id == b.dataset.pe)));
+}
+function editP(p) {
+  p = p || { stage: 'تواصل أولي', next_date: today(), owner: 'عبدالله' };
+  $('#mbox').innerHTML = `<h3 style="margin:0">${p.id ? 'تعديل شراكة' : 'شراكة جديدة'}</h3><form id="pf">
+    <div class="g2"><div><label>الشركة</label><input name="company" required minlength="2" value="${esc(p.company)}"></div><div><label>الشخص المسؤول لديهم</label><input name="contact" value="${esc(p.contact)}"></div>
+    <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(p.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(p.email)}"></div>
+    <div><label>نوع التعاون</label><select name="kind"><option value=""></option>${opts(PKINDS, p.kind)}</select></div><div><label>المنصة أو الخدمة المرتبطة</label><select name="platform"><option value=""></option>${opts(PLATS, p.platform)}</select></div>
+    <div><label>المرحلة</label><select name="stage">${opts(PSTAGES, p.stage)}</select></div><div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(p.next_date)}"></div>
+    <div><label>المسؤول</label><input name="owner" value="${esc(p.owner)}"></div></div>
+    <label>الخطوة التالية</label><input name="next_step" value="${esc(p.next_step)}">
+    <label>ملاحظات (ما اتفقنا عليه، المقابل، الشروط)</label><textarea name="notes" rows="3">${esc(p.notes)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:14px">${p.id ? '<button type="button" class="btn o" id="pdel" style="color:var(--bad)">حذف</button>' : ''}<span style="flex:1"></span><button type="button" class="btn o" id="pcx">إلغاء</button><button class="btn">حفظ</button></div></form>`;
+  $('#modal').classList.add('on');
+  $('#pcx').onclick = () => $('#modal').classList.remove('on');
+  if ($('#pdel')) $('#pdel').onclick = async () => { if (!confirm('حذف هذه الشراكة نهائياً؟')) return;
+    const { error } = await sb.from('itqan_partners').delete().eq('id', p.id); if (error) return toast('تعذر الحذف'); $('#modal').classList.remove('on'); toast('حُذفت'); show(); };
+  $('#pf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) if (f[k] === '') f[k] = null;
+    const { error } = p.id ? await sb.from('itqan_partners').update(f).eq('id', p.id) : await sb.from('itqan_partners').insert(f);
+    if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
+}
 function edit(l, fixed) {
   l = l || { platform: fixed || LF.p || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: 'نسمة', source: 'واتساب' };
   $('#mbox').innerHTML = `<h3 style="margin:0">${l.id ? 'تعديل عميل محتمل' : 'عميل محتمل جديد'}</h3><form id="ef">
@@ -151,8 +195,8 @@ function edit(l, fixed) {
     const q = l.id ? sb.from('itqan_leads').update(f).eq('id', l.id) : sb.from('itqan_leads').insert(f);
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; show(); });
-$('#hadd').onclick = () => edit(null, TAB === 'hwkm' ? 'حوكم' : '');
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
+$('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, TAB === 'hwkm' ? 'حوكم' : '');
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
 start();
