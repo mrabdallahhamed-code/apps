@@ -113,7 +113,7 @@ const Q = {
   leads: () => sb.from('itqan_leads').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).then(r => { if (r.error) throw r.error; return r.data || []; }),
   partners: () => sb.from('itqan_partners').select('*').order('next_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).then(r => { if (r.error) throw r.error; return r.data || []; }),
   reg: () => sb.rpc('itqan_sales_registrants').then(r => r.data || [], () => []),
-  hid: () => sb.from('itqan_leads_hidden').select('k').then(r => r.data || [])
+  hid: () => sb.from('itqan_leads_hidden').select('k,platform').then(r => r.data || [])
 };
 const get = (k, force) => { if (force || !C[k]) { C[k] = Q[k](); C[k].catch(() => delete C[k]); } return C[k]; };
 const toast = m => { if (!/^تعذر/.test(m)) { delete C.leads; delete C.partners; delete C.hid; } const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
@@ -143,15 +143,17 @@ async function hwkmFeed(force) {
 }
 // كل من سجّل في المنصات يصبح عميلاً محتملاً تلقائياً، ما لم يكن مسجّلاً يدوياً بنفس الجوال أو الإيميل
 async function autoLeads(manual, withHwkm) {
-  const out = [];
+  // يُفحص التكرار داخل كل جهة على حدة: إتقان وحدها وحوكم وحدها، فالشخص المسجّل في الاثنين يظهر في الاثنين
   const [f, R, H] = await Promise.all([withHwkm === 'wait' ? hwkmFeed() : Promise.resolve(FEED || {}), get('reg'), get('hid')]);
-  (f.leads || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : 'شركته: ' + x.status, created_at: x.at }));
-  (R || []).forEach(x => out.push({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
+  const hw = (f.leads || []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : 'شركته: ' + x.status, created_at: x.at }));
+  const it = (R || []).map(x => ({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
   const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
-  const hid = new Set((H || []).map(h => h.k));
-  const seen = new Set(); manual.forEach(l => { if (l.phone) seen.add('p' + norm(l.phone)); if (l.email) seen.add('e' + l.email.toLowerCase()); });
-  return out.filter(a => { if (hid.has(keyOf(a))) return false; const k1 = a.phone ? 'p' + norm(a.phone) : null, k2 = a.email ? 'e' + a.email.toLowerCase() : null;
-    if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; });
+  const hidOf = hw => new Set((H || []).filter(h => (h.platform === 'حوكم') === hw).map(h => h.k));
+  const dedup = (list, man, hid) => { const seen = new Set();
+    man.forEach(l => { if (l.phone) seen.add('p' + norm(l.phone)); if (l.email) seen.add('e' + l.email.toLowerCase()); });
+    return list.filter(a => { if (hid.has(keyOf(a))) return false; const k1 = a.phone ? 'p' + norm(a.phone) : null, k2 = a.email ? 'e' + a.email.toLowerCase() : null;
+      if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; }); };
+  return dedup(it, manual.filter(l => l.platform !== 'حوكم'), hidOf(false)).concat(dedup(hw, manual.filter(l => l.platform === 'حوكم'), hidOf(true)));
 }
 let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
 
