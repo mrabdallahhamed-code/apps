@@ -95,6 +95,8 @@ table.lt td{padding:12px;font-size:15px;vertical-align:middle;border-bottom:1px 
 .pv-x{border:0;background:#f1eee6;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:14px}
 .pv-d{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 12px;background:#faf8f3;border-radius:12px;padding:12px 14px}.pv-d dt{color:var(--muted);font-size:13px}.pv-d dd{margin:0;font-size:15px}.pv-d a{color:var(--brand)}
 .pv-btns{display:flex;gap:8px;flex-wrap:wrap}.pv-t{margin:18px 0 6px;font-size:15px;border-top:1px solid var(--line);padding-top:14px}
+.pwf{position:relative}.pwf input{padding-left:70px}.eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:0;background:#f1eee6;border-radius:7px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--brand)}
+.auth a{color:var(--brand)}.cap{margin-top:12px;min-height:65px}
 </style>
 </head>
 <body>
@@ -155,9 +157,12 @@ async function autoLeads(manual, withHwkm) {
       if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; }); };
   return dedup(it, manual.filter(l => l.platform !== 'حوكم'), hidOf(false)).concat(dedup(hw, manual.filter(l => l.platform === 'حوكم'), hidOf(true)));
 }
+let RECOVERY = /type=recovery/.test(location.hash);
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { RECOVERY = false; login('reset'); } });
 let TAB = 'over', LF = { p: '', s: '', q: '' }, capTok = '';
 
 async function start() {
+  if (RECOVERY) { RECOVERY = false; return login('reset'); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
   const { data: me } = await sb.rpc('itqan_sales_me'); const ok = me && me.ok; OWNER = !!(me && me.owner);
@@ -166,14 +171,49 @@ async function start() {
   ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); hwkmFeed();
   $('#tabs').hidden = false; $('#hadd').hidden = false; show();
 }
-function login() {
-  app.innerHTML = `<div class="card auth"><h3>دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required><div id="cap" style="margin-top:10px"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form><p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p></div>`;
-  if (!window.turnstile && !document.getElementById('tsjs')) { const sc = document.createElement('script'); sc.id = 'tsjs'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; document.head.appendChild(sc); }
-  const mount = () => window.turnstile ? turnstile.render('#cap', { sitekey: '0x4AAAAAAFRT2YVtaGHaOlpq', language: 'ar', callback: t => capTok = t }) : setTimeout(mount, 300); mount();
-  $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
+function login(mode) {
+  mode = mode || 'in';
+  const pw = (id, ph) => `<div class="pwf"><input id="${id}" type="password" dir="ltr" required minlength="8" ${ph ? `placeholder="${ph}"` : ''}><button type="button" class="eye" data-eye="${id}" aria-label="إظهار كلمة المرور">إظهار</button></div>`;
+  const forms = {
+    in: `<h3>دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required>
+      <label>كلمة المرور</label>${pw('lp')}
+      <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form>
+      <p style="margin:12px 0 0;font-size:14px"><a href="#" id="gofg">نسيت كلمة المرور؟</a></p>
+      <p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p>`,
+    forgot: `<h3>استعادة كلمة المرور</h3><p class="muted" style="font-size:14px">اكتب بريدك، وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.</p>
+      <form id="ff"><label>البريد</label><input id="fe" type="email" dir="ltr" required>
+      <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">إرسال الرابط</button><div class="err" id="lerr"></div></form>
+      <p style="margin:12px 0 0;font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
+    sent: `<h3>تفقد بريدك</h3><p>أرسلنا رابط تعيين كلمة المرور إلى بريدك إن كان مسجّلاً لدينا. افتح الرابط من نفس الجهاز.</p><p class="muted" style="font-size:13px">إن لم يصل خلال دقائق فتفقد مجلد الرسائل غير المرغوبة.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
+    reset: `<h3>كلمة مرور جديدة</h3><form id="rf2"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label>${pw('np')}
+      <label>أعد كتابتها</label>${pw('np2')}<button class="btn" style="width:100%;margin-top:12px">حفظ كلمة المرور</button><div class="err" id="lerr"></div></form>`
+  };
+  app.innerHTML = `<div class="card auth">${forms[mode]}</div>`;
+  document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const f = document.getElementById(b.dataset.eye); const show = f.type === 'password'; f.type = show ? 'text' : 'password'; b.textContent = show ? 'إخفاء' : 'إظهار'; });
+  if ($('#gofg')) $('#gofg').onclick = e => { e.preventDefault(); login('forgot'); };
+  if ($('#goin')) $('#goin').onclick = e => { e.preventDefault(); login('in'); };
+  if ($('#cap')) {
+    capTok = '';
+    if (!window.turnstile && !document.getElementById('tsjs')) { const sc = document.createElement('script'); sc.id = 'tsjs'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; document.head.appendChild(sc); }
+    const mount = () => window.turnstile && $('#cap') ? turnstile.render('#cap', { sitekey: '0x4AAAAAAFRT2YVtaGHaOlpq', language: 'ar', callback: t => capTok = t }) : setTimeout(mount, 300); mount();
+  }
+  const fail = m => { $('#lerr').textContent = m; try { turnstile.reset(); } catch (x) {} };
+  if ($('#lf')) $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
+    if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط دخول');
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
-    if (error) { $('#lerr').textContent = 'تعذر الدخول: تأكد من البريد وكلمة المرور'; try { turnstile.reset(); } catch (x) {} return; }
+    if (error) return fail('تعذر الدخول: تأكد من البريد وكلمة المرور');
     start(); };
+  if ($('#ff')) $('#ff').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
+    if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط إرسال');
+    const { error } = await sb.auth.resetPasswordForEmail($('#fe').value.trim(), { redirectTo: 'https://apps.itqanbs.sa/sales/', captchaToken: capTok });
+    if (error && !/rate|limit/i.test(error.message)) return fail('تعذر الإرسال، حاول بعد قليل');
+    if (error) return fail('طلبت روابط كثيرة، انتظر دقيقة ثم حاول');
+    login('sent'); };
+  if ($('#rf2')) $('#rf2').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
+    if ($('#np').value !== $('#np2').value) return fail('كلمتا المرور غير متطابقتين');
+    const { error } = await sb.auth.updateUser({ password: $('#np').value });
+    if (error) return fail(/same|different/i.test(error.message) ? 'اختر كلمة مرور مختلفة عن القديمة' : 'تعذر الحفظ، اطلب رابطاً جديداً');
+    history.replaceState(null, '', location.pathname); toast('حُفظت كلمة المرور الجديدة'); start(); };
 }
 function show() { document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
 
