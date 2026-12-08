@@ -147,7 +147,7 @@ async function hwkmFeed(force) {
 async function autoLeads(manual, withHwkm) {
   // يُفحص التكرار داخل كل جهة على حدة: إتقان وحدها وحوكم وحدها، فالشخص المسجّل في الاثنين يظهر في الاثنين
   const [f, R, H] = await Promise.all([withHwkm === 'wait' ? hwkmFeed() : Promise.resolve(FEED || {}), get('reg'), get('hid')]);
-  const hw = (f.leads || []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : 'شركته: ' + x.status, created_at: x.at }));
+  const hw = (f.leads || []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : x.status === 'لم يؤكد بريده' ? 'سجّل ولم يؤكد بريده فلم يدخل المنصة: تواصل معه' : String(x.status || '').startsWith('فشل التسجيل') ? x.status + ' — تواصل معه وساعده يكمل' : 'شركته: ' + x.status, created_at: x.at }));
   const it = (R || []).map(x => ({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
   const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
   const hidOf = hw => new Set((H || []).filter(h => (h.platform === 'حوكم') === hw).map(h => h.k));
@@ -270,6 +270,7 @@ async function over() {
 }
 
 
+const fmtReg = d => new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtD = d => { if (!d) return ''; const t = today(); if (d === t) return 'اليوم';
   const dd = Math.round((new Date(d) - new Date(t)) / 864e5); if (dd === 1) return 'غداً'; if (dd === -1) return 'أمس';
   return new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }); };
@@ -279,7 +280,7 @@ function listTable(groups, kind) {
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
   return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
     <div class="wrapx"><table class="lt"><colgroup><col style="width:22%"><col style="width:12%"><col style="width:14%"><col style="width:11%"><col style="width:12%"><col><col style="width:130px"></colgroup><thead>${head}</thead><tbody>${g.rows.map(({ x, o }) => `<tr class="lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
-      <td><b>${esc(o.title)}</b>${o.sub ? `<div class="lt-s">${esc(o.sub)}</div>` : ''}</td>
+      <td><b>${esc(o.title)}</b>${o.sub ? `<div class="lt-s">${esc(o.sub)}</div>` : ''}${x.created_at ? `<div class="lt-s">📅 ${o.auto ? 'سجّل' : 'أُضيف'}: ${esc(fmtReg(x.created_at))}</div>` : ''}</td>
       <td>${esc(o.col2 || '—')}</td>
       <td><span class="pill ${o.stageCls}">${esc(o.stage)}</span></td>
       <td>${o.auto ? '<span class="muted">—</span>' : lastC(x.last_contact)}</td>
