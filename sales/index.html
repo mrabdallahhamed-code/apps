@@ -210,11 +210,18 @@ main{max-width:1120px;padding:20px 36px 70px}
 .btn{border-radius:9px}
 @media(max-width:900px){body.in{grid-template-columns:1fr}body.in #side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}.brand{padding:0 6px}#side nav{flex-direction:row;overflow-x:auto;width:100%}#side nav button.on:before{display:none}.side-f{display:none}.ph,main{padding-inline:16px}.ov-kpis{grid-template-columns:1fr 1fr}.ov-kpis>div+div{border:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.brand .mark{font-size:14px}
+.ov-due{display:flex!important;flex-direction:column;gap:0!important;border:1px solid #eef1f1;border-radius:10px;overflow:hidden}
+.ov-item{border:0!important;border-radius:0!important;background:none!important;padding:12px 14px!important;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ov-item+.ov-item{border-top:1px solid #eef1f1!important}
+.ov-act{flex-direction:row!important;align-items:center!important;gap:12px!important}
+.ov-fresh{border-top:0!important;color:var(--mu)}
 </style>
 </head>
 <body>
 <aside id="side">
-  <div class="brand"><span class="mark">إ</span><div><b>المبيعات والشراكات</b><small>إتقان</small></div></div>
+  <div class="brand"><span class="mark">إت</span><div><b>المبيعات والشراكات</b><small>إتقان</small></div></div>
   <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="hwkm"><i>▣</i>حوكم</button></nav>
   <div class="side-f"><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
 </aside>
@@ -364,7 +371,7 @@ async function over() {
         <div class="ov-act"><span class="${d.next_date < t ? 'late' : 'ov-today-d'}">${d.next_date < t ? 'متأخرة' : 'اليوم'}</span>${d.phone ? `<a class="btn o s" href="${wa(d.phone)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div></div>`).join('')}</div>
       ${due.length > 6 ? `<button class="btn o s" onclick="TAB='leads';show()">عرض الكل (${num(due.length)})</button>` : ''}`
     : '<p class="ov-ok">لا توجد متابعات متأخرة. أحسنتم.</p>'}
-    ${fresh.length ? `<p class="ov-fresh">🆕 ${num(fresh.length)} ${fresh.length === 1 ? 'شخص سجّل' : 'أشخاص سجّلوا'} في المنصات خلال آخر 7 أيام: ${fresh.slice(0, 4).map(f => `<b>${esc(f.name)}</b> (${esc(f.platform)})`).join('، ')}${fresh.length > 4 ? '…' : ''} <a href="#" onclick="TAB='leads';show();return false">تابعهم ←</a></p>` : ''}
+    ${fresh.length ? `<p class="ov-fresh">${num(fresh.length)} ${fresh.length === 1 ? 'شخص سجّل' : 'أشخاص سجّلوا'} في المنصات خلال آخر 7 أيام: ${fresh.slice(0, 4).map(f => `<b>${esc(f.name)}</b> (${esc(f.platform)})`).join('، ')}${fresh.length > 4 ? '…' : ''} <a href="#" onclick="TAB='leads';show();return false">تابعهم ←</a></p>` : ''}
   </section>
   <div class="ov-kpis">
     <div><small>عملاء محتملون لإتقان</small><b>${num(ls.filter(l => openL(l) && l.platform !== 'حوكم').length + AUTO.filter(a => a.platform !== 'حوكم').length)}</b><span class="muted">وعملاء حوكم المحتملون: ${num(ls.filter(l => openL(l) && l.platform === 'حوكم').length + AUTO.filter(a => a.platform === 'حوكم').length)}</span></div>
