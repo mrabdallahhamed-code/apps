@@ -121,6 +121,19 @@ table.lt col:nth-child(1){width:26%!important}
 .lcard-tags{display:flex;gap:8px;flex-wrap:wrap}.lcard-tags span{background:#f6f4ef;border-radius:999px;padding:3px 10px;font-size:12.5px;color:#3d4d4d}
 .lcard-step{margin:0;font-size:14px;color:#2b3b3b;background:#faf8f3;border-radius:12px;padding:8px 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lcard-f{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:10px;border-top:1px solid #f0ece3}.lcard-f small{color:var(--muted);font-size:12.5px}.lcard-f small.late{color:var(--bad);font-weight:700}.lcard-f .btn{margin-inline-start:auto;border-radius:10px}
+
+/* بطاقات هادئة */
+.lcards{gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.lcard{border:1px solid #ebe7de;border-radius:14px;padding:14px 16px;gap:8px;box-shadow:none;background:#fff}
+.lcard:hover{transform:none;box-shadow:none;border-color:#cfc8b8}
+.lcard.is-late{border-color:#ebe7de}
+.lcard-t b{font-size:15.5px;font-weight:700;color:#1b2a2a;white-space:normal}
+.lcard-t small{font-size:13px;color:#7a8585;margin-top:2px}
+.lcard-step{background:none;padding:0;color:#4a5656;font-size:13.5px;-webkit-line-clamp:1}
+.lcard-f{border-top:0;padding-top:4px}.lcard-f small{color:#8a9494;font-size:12.5px}.lcard-f small.late{color:#b3412e;font-weight:600}
+.lbtn{margin-inline-start:auto;background:none;border:0;color:var(--brand);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:4px 0}
+.lbtn:hover{text-decoration:underline}
+.grp-h h3 span{background:#efede7}
 </style>
 </head>
 <body>
@@ -303,12 +316,11 @@ function listTable(groups, kind) {
   // groups: [{title, hint, rows:[{x, o}]}]
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
   return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-    <div class="lcards">${g.rows.map(({ x, o }) => `<article class="lcard lt-r ${o.late ? 'is-late' : ''} ${o.auto ? 'is-auto' : ''}" data-open="${o.key}">
-      <div class="lcard-h"><div class="lcard-av">${esc((o.title || '؟').trim().charAt(0))}</div><div class="lcard-t"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div><span class="pill ${o.stageCls}">${esc(o.stage)}</span></div>
-      <div class="lcard-tags"><span>🧩 ${esc(o.col2 || '—')}</span>${x.created_at ? `<span>📅 ${esc(fmtReg(x.created_at))}</span>` : ''}</div>
+    <div class="lcards">${g.rows.map(({ x, o }) => `<article class="lcard lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
+      <div class="lcard-t"><b>${esc(o.title)}</b><small>${esc(o.col2 || '')}${o.col2 ? ' · ' : ''}${esc(o.stage)}</small></div>
       ${x.next_step ? `<p class="lcard-step">${esc(x.next_step)}</p>` : ''}
-      <div class="lcard-f">${o.auto ? '<small>لم تبدأ المتابعة بعد</small>' : `<small>آخر تواصل: ${lastC(x.last_contact)}</small><small class="${o.late ? 'late' : ''}">⏰ ${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</small>`}
-      <button class="btn s ${o.auto ? 'g' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح'}</button></div></article>`).join('')}</div></section>`).join('')
+      <div class="lcard-f"><small class="${o.late ? 'late' : ''}">${o.auto ? (x.created_at ? 'سجّل ' + esc(fmtReg(x.created_at)) : '') : (x.next_date ? 'المتابعة: ' + esc(fmtD(x.next_date)) : 'بلا موعد')}</small>
+      <button class="lbtn" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح'}</button></div></article>`).join('')}</div></section>`).join('')
     || '<div class="empty-st">لا يوجد شيء هنا.</div>';
 }
 function chips(list, counts, cur, id) {
