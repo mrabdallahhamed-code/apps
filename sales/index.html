@@ -279,6 +279,54 @@ main{max-width:1120px;padding:20px 36px 70px}
  .ov-r{grid-template-columns:34px minmax(0,1fr) auto}.ov-pl,.ov-wa{display:none}
 }
 @media(prefers-reduced-motion:reduce){.ld span{animation:none}#side{transition:none}}
+
+/* ===== النسخة النهائية: شريط علوي مضغوط ===== */
+:root{--cv:#f1f3f4;--ln:#dde3e4;--mu:#55656a;--ink:#10232a}
+body.in{display:block}
+body.in #side{position:sticky;top:0;z-index:40;height:60px;flex-direction:row;align-items:center;gap:28px;padding:0 28px;background:var(--br2);box-shadow:0 1px 0 #0000001a}
+.brand{padding:0}.brand .mark{width:32px;height:32px;border-radius:9px;font-size:13px}.brand b{font-size:14.5px}.brand small{display:none}
+#side nav{flex-direction:row!important;gap:4px;height:100%}
+#side nav button{height:100%;padding:0 14px;border-radius:0;color:#bfd2d6}
+#side nav button i{display:none}
+#side nav button:hover{background:transparent;color:#fff}
+#side nav button.on{background:transparent;color:#fff}
+#side nav button.on:before{inset-inline:14px;inset-inline-start:14px;top:auto;bottom:0;height:3px;width:auto;border-radius:3px 3px 0 0}
+.side-f{margin:0 auto 0 0;margin-inline-start:auto;flex-direction:row;align-items:center;gap:18px;border:0;padding:0}
+.side-f small{color:#9fbcc1}
+.ph{max-width:1160px;padding:28px 28px 4px}.ph h1{font-size:23px}.ph p{color:var(--mu);font-size:13.5px}
+main{max-width:1160px;padding:18px 28px 64px}
+/* بطاقات الأرقام متساوية */
+.ov-kpis{gap:14px;background:none;border:0;overflow:visible}
+.ov-kpis>div{background:#fff!important;border:1px solid var(--ln)!important;border-radius:12px!important;padding:18px 20px;box-shadow:0 1px 2px #10232a0a}
+.ov-kpis>div+div{border-inline-start:1px solid var(--ln)!important}
+.ov-kpis small{color:var(--mu);font-weight:500}.ov-kpis b{font-size:28px;font-variant-numeric:tabular-nums}.ov-kpis span{color:var(--mu)!important}
+.ov-panel,.ov-plat,.llist,.empty-st{box-shadow:0 1px 2px #10232a0a;border-color:var(--ln)}
+.ov-panel,.ov-plat{border-radius:12px}
+/* جدول المنصات */
+.ov-plat{padding:18px 0 4px!important}.ov-plat .ov-head{padding:0 20px 12px;margin:0;border-bottom:1px solid #eceff0}
+.ov-plat .ov-head .muted{font-size:12px;color:#7a888c;margin-inline-start:auto}
+.ov-t th{font-size:12.5px;color:var(--mu);font-weight:600;padding:10px 20px;background:#f7f9f9}
+.ov-t td{padding:12px 20px;font-variant-numeric:tabular-nums}
+.ov-t tbody:nth-of-type(even) .ov-row td{background:#fafbfb}
+.ov-t th:nth-child(n+2),.ov-t td:nth-child(n+2){text-align:center}
+.ov-t th:last-child,.ov-t td:last-child{text-align:end}
+/* الصفوف والحالات */
+.lr-main small,.ov-m small,.lr-plat,.lr-when,.ov-pl{color:var(--mu)}
+.lr-when small{color:#7a888c}
+.grp-h small{color:#6f7e82}
+.b-reg{background:#e4efe9;color:#2c5f47}.b-act{background:#dde9e2;color:#24543d}.b-int{background:#f3ecdc;color:#6e5418}.b-off{background:#f1e8e6;color:#7d4337}
+.ov-st.late{background:#f4e6e2;color:#94402f}.ov-st.now{background:#f3ecdc;color:#6e5418}
+.lr-when.late{color:#a3442f}
+.lr-go.pri{box-shadow:0 1px 2px #0b3a4633}
+.lrow{padding:14px 20px}
+.empty-st{border-style:solid;padding:36px}
+@media(max-width:900px){
+ body.in #side{position:fixed;inset-block:0;inset-inline-start:0;top:0;width:260px;height:100vh;flex-direction:column;align-items:stretch;gap:0;padding:22px 14px}
+ #side nav{flex-direction:column!important;height:auto}#side nav button{height:auto;padding:11px 12px}
+ #side nav button.on:before{inset-inline-start:-14px;inset-inline-end:auto;top:9px;bottom:9px;width:3px;height:auto}
+ .brand{padding:0 8px 22px}.side-f{flex-direction:column;align-items:flex-start;margin-top:auto;padding-top:14px;border-top:1px solid #ffffff14}
+ .ph,main{padding-inline:16px}
+}
 </style>
 </head>
 <body>
@@ -538,9 +586,9 @@ async function partners() {
   const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
   const cnt = { all: all.length }; PSTAGES.forEach(x => cnt[x] = all.filter(p => p.stage === x).length);
   const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}<div class="seg" role="group" aria-label="طريقة العرض"><button id="vl" class="${PV === 'list' ? 'on' : ''}" aria-pressed="${PV === 'list'}">قائمة</button><button id="vb" class="${PV === 'board' ? 'on' : ''}" aria-pressed="${PV === 'board'}">مراحل</button></div></div>
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}</div>
     ${fbar([LF.ps ? 'المرحلة: ' + LF.ps : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'pclr')}
-    ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>سجّل أول جهة تتعاون معها وتابع تقدمها من الفكرة حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : PV === 'board' ? `<div class="board">${PSTAGES.map(st => { const it = rows.filter(p => p.stage === st); return `<section class="bcol"><div class="bcol-h">${badge(st)}<span>${num(it.length)}</span></div>${it.map(p => `<button class="bcard ${P2(p).o.late ? 'is-late' : ''}" data-open="${P2(p).o.key}"><b dir="auto">${esc(p.company)}</b><small dir="auto">${esc(p.next_step || p.contact || '—')}</small>${p.next_date ? `<em>${esc(fmtD(p.next_date))}</em>` : ''}</button>`).join('') || '<p class="bempty">لا يوجد</p>'}</section>`; }).join('')}</div>` : `
+    ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>سجّل أول جهة تتعاون معها وتابع تقدمها من الفكرة حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : `
     ${listTable([
       { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'قيد العمل', rows: rows.filter(p => !(p.next_date && p.next_date <= t) && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
@@ -548,7 +596,6 @@ async function partners() {
       { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); profileView('partner', all[+el.dataset.open.slice(1)], false, all); });
   $('#pstg').onchange = e => { LF.ps = e.target.value; partners(); };
-  $('#vl').onclick = () => { PV = 'list'; partners(); }; $('#vb').onclick = () => { PV = 'board'; partners(); };
   if ($('#pclr')) $('#pclr').onclick = () => { LF.ps = ''; LF.q = ''; partners(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = e => { e.preventDefault(); editP(all.find(p => p.id == b.dataset.pe)); });
