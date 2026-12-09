@@ -218,6 +218,7 @@ main{max-width:1120px;padding:20px 36px 70px}
 .ov-act{flex-direction:row!important;align-items:center!important;gap:12px!important}
 .ov-fresh{border-top:0!important;color:var(--mu)}
 .chips{scrollbar-width:none;overflow-y:hidden}.chips::-webkit-scrollbar{display:none}
+.lbar{margin-bottom:22px}.stsel{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink);width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -413,7 +414,7 @@ function listTable(groups, kind) {
     || '<div class="empty-st">لا يوجد شيء هنا.</div>';
 }
 function chips(list, counts, cur, id) {
-  return `<div class="chips" id="${id}"><button class="${!cur ? 'on' : ''}" data-v="">الكل <b>${num(counts.all)}</b></button>${list.map(sx => `<button class="${cur === sx ? 'on' : ''}" data-v="${esc(sx)}">${esc(sx)} <b>${num(counts[sx] || 0)}</b></button>`).join('')}</div>`;
+  return `<select class="stsel" id="${id}"><option value="">كل المراحل (${num(counts.all)})</option>${list.map(sx => `<option value="${esc(sx)}" ${cur === sx ? 'selected' : ''}>${esc(sx)} (${num(counts[sx] || 0)})</option>`).join('')}</select>`;
 }
 
 async function leads(fixed) {
@@ -429,8 +430,7 @@ async function leads(fixed) {
     late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) } });
   const man = rows.filter(l => !l.auto), au = rows.filter(l => l.auto);
   const lateR = man.filter(l => R(l).o.late), activeR = man.filter(l => !R(l).o.late && !['عميل فعّال','غير مهتم'].includes(l.stage)), doneR = man.filter(l => ['عميل فعّال','غير مهتم'].includes(l.stage));
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"></div>${fixed ? '' : `<select id="fp"><option value="">كل منصات إتقان</option>${opts(PLATS.filter(x => x !== 'حوكم'), LF.p)}</select>`}${OWNER ? '<button class="btn o s" id="hidden">المحذوفون</button>' : ''}</div>
-    ${chips(STAGES, cnt, LF.s, 'stg')}
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"></div>${fixed ? '' : `<select id="fp"><option value="">كل منصات إتقان</option>${opts(PLATS.filter(x => x !== 'حوكم'), LF.p)}</select>`}${chips(STAGES, cnt, LF.s, 'stg')}${OWNER ? '<button class="btn o s" id="hidden">المحذوفون</button>' : ''}</div>
     ${listTable([
       { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: lateR.map(R) },
       { title: 'قيد المتابعة', rows: activeR.map(R) },
@@ -439,7 +439,7 @@ async function leads(fixed) {
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
     if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
     profileView('lead', l, false, all); });
-  document.querySelectorAll('#stg button').forEach(b => b.onclick = () => { LF.s = b.dataset.v; leads(fixed); });
+  $('#stg').onchange = e => { LF.s = e.target.value; leads(fixed); };
   if ($('#fp')) $('#fp').onchange = e => { LF.p = e.target.value; leads(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); leads(fixed); };
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = e => { e.preventDefault(); return edit(all.find(l => l.id == b.dataset.ed), fixed); });
@@ -459,15 +459,14 @@ async function partners() {
   const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
   const cnt = { all: all.length }; PSTAGES.forEach(x => cnt[x] = all.filter(p => p.stage === x).length);
   const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div></div>
-    ${chips(PSTAGES, cnt, LF.ps, 'pstg')}
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}</div>
     ${listTable([
       { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'قيد العمل', rows: rows.filter(p => !(p.next_date && p.next_date <= t) && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'اتفاقيات موقعة', rows: rows.filter(p => p.stage === 'اتفاقية موقعة').map(P2) },
       { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); profileView('partner', all[+el.dataset.open.slice(1)], false, all); });
-  document.querySelectorAll('#pstg button').forEach(b => b.onclick = () => { LF.ps = b.dataset.v; partners(); });
+  $('#pstg').onchange = e => { LF.ps = e.target.value; partners(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = e => { e.preventDefault(); editP(all.find(p => p.id == b.dataset.pe)); });
   bindLog(all);
