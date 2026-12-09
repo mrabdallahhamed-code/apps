@@ -328,6 +328,21 @@ main{max-width:1160px;padding:18px 28px 64px}
  .ph,main{padding-inline:16px}
 }
 main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bottom:16px}
+
+.gtag{font-style:normal;font-size:12px;font-weight:600;color:var(--br);background:#e6f0f3;border-radius:6px;padding:1px 8px;margin-inline-start:8px}
+.tbl{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.tbl .th,.tbl .tr{display:grid;grid-template-columns:minmax(0,1.3fr) 100px 130px minmax(0,1.4fr) 100px 120px;gap:14px;align-items:center;padding:11px 18px}
+.tbl.au .th,.tbl.au .tr{grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) 130px 120px}
+.tbl .th{background:#eef2f3;font-size:12.5px;font-weight:600;color:var(--mu);border-bottom:1px solid var(--ln)}
+.tbl .tr{cursor:pointer;font-size:14px}
+.tbl .tr:nth-child(even){background:#fff}.tbl .tr:nth-child(odd){background:#f5f7f8}
+.tbl .tr:hover{background:#e9f1f3}
+.tbl .tr+.tr{border-top:1px solid #edf0f1}
+.c-n{min-width:0;text-align:right;unicode-bidi:plaintext}.c-n b{display:block;font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c-n small{display:block;color:var(--mu);font-size:12.5px}
+.c-x{color:#2c3d42;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c-p,.c-d{color:var(--mu);font-size:13px}.c-d.late{color:#a3442f;font-weight:600}
+.c-a{justify-self:end}
+.tr.is-late{box-shadow:inset -3px 0 0 #c6826f}
+@media(max-width:900px){.tbl .th{display:none}.tbl .tr,.tbl.au .tr{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.tbl .tr>span:not(.c-n):not(.c-a){grid-column:1}.c-a{grid-column:2;grid-row:1/4}}
 </style>
 </head>
 <body>
@@ -524,19 +539,24 @@ const waUrl = ph => `https://wa.me/${String(ph).replace(/\D/g, '').replace(/^0/,
 function listTable(groups, kind) {
   // groups: [{title, hint, rows:[{x, o}]}]
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
-  return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-    <div class="llist" role="list">${g.rows.map(({ x, o }) => `<div class="lrow lt-r ${o.late ? 'is-late' : ''}" role="listitem" data-open="${o.key}">
-      <div class="lr-av" aria-hidden="true">${esc((o.title || '؟').trim().charAt(0))}</div>
-      <div class="lr-main"><b dir="auto">${esc(o.title)}</b><small dir="auto">${x.next_step ? esc(x.next_step) : (o.sub ? esc(o.sub) : 'لا توجد خطوة محددة')}</small></div>
-      <span class="lr-plat">${esc(o.col2 || '—')}</span>
-      <span class="lr-stg">${badge(o.stage)}</span>
-      <span class="lr-when ${o.late ? 'late' : ''}"><small>${o.auto ? 'التسجيل' : 'المتابعة'}</small>${o.auto ? (x.created_at ? esc(fmtReg(x.created_at)) : '—') : (x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد')}</span>
-      <button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}" aria-label="${o.auto ? 'ابدأ متابعة' : 'افتح ملف'} ${esc(o.title)}">${o.auto ? 'ابدأ المتابعة' : 'فتح الملف'}</button></div>`).join('')}</div></section>`).join('')
+  return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)}${g.tag ? `<em class="gtag">${esc(g.tag)}</em>` : ''} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
+    <div class="tbl ${g.auto ? 'au' : ''}" role="table"><div class="th" role="row"><span>${kind === 'lead' ? 'الاسم' : 'الجهة'}</span>${g.auto ? '<span>الملاحظة</span><span>تاريخ التسجيل</span>' : `<span>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</span><span>المرحلة</span><span>الملاحظة</span><span>المتابعة</span>`}<span></span></div>
+    ${g.rows.map(({ x, o }) => `<div class="tr lt-r ${o.late ? 'is-late' : ''}" role="row" data-open="${o.key}">
+      <span class="c-n"><b>${esc(o.title)}</b>${o.sub && o.sub !== o.title ? `<small>${esc(o.sub)}</small>` : ''}</span>
+      ${g.auto ? `<span class="c-x">${esc(regCat(x.next_step)[1])}</span><span class="c-d">${x.created_at ? esc(fmtReg(x.created_at)) : '—'}</span>`
+        : `<span class="c-p">${esc(o.col2 || '—')}</span><span>${badge(o.stage)}</span><span class="c-x">${esc(x.next_step || '—')}</span><span class="c-d ${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</span>`}
+      <span class="c-a"><button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح الملف'}</button></span></div>`).join('')}</div></section>`).join('')
     || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا يوجد عملاء مطابقون. غيّر البحث أو امسح الفلاتر.'}</p></div>`;
 }
 const SB = { 'جديد': ['●','b-new'], 'تم التواصل': ['◐','b-con'], 'مهتم': ['★','b-int'], 'سجّل في المنصة': ['✓','b-reg'], 'عميل فعّال': ['✔','b-act'], 'غير مهتم': ['✕','b-off'],
   'فكرة': ['○','b-new'], 'تواصل أولي': ['◐','b-con'], 'اجتماع': ['◑','b-int'], 'عرض شراكة': ['◕','b-int'], 'اتفاقية موقعة': ['✔','b-act'], 'متوقفة': ['■','b-off'] };
 const badge = st => { const b = SB[st] || ['•','b-new']; return `<span class="bdg ${b[1]}"><i aria-hidden="true">${b[0]}</i>${esc(st || '')}</span>`; };
+const regCat = st => { const v = String(st || '');
+  if (/يؤكد بريد/.test(v)) return ['لم يؤكد بريده', 'لم يدخل المنصة بعد'];
+  if (/يضف شرك/.test(v)) return ['سجّل ولم يُضف شركته', 'أكمل معه بيانات الشركة'];
+  if (/تجرب/.test(v)) return ['في الفترة التجريبية', 'تابع تجربته وحوّله لاشتراك'];
+  if (/فشل|رفض/.test(v)) return ['تعثّر تسجيله', 'ساعده على إكمال التسجيل'];
+  return ['سجّل في المنصة', 'رحّب به وتعرّف على احتياجه']; };
 function fbar(active, clearId) { return active.length ? `<div class="fact">${active.map(a => `<span class="ftag">${esc(a)}</span>`).join('')}<button class="fclr" id="${clearId}">مسح الفلاتر</button></div>` : ''; }
 function chips(list, counts, cur, id) {
   return `<select class="stsel" id="${id}"><option value="">كل المراحل (${num(counts.all)})</option>${list.map(sx => `<option value="${esc(sx)}" ${cur === sx ? 'selected' : ''}>${esc(sx)} (${num(counts[sx] || 0)})</option>`).join('')}</select>`;
@@ -561,7 +581,7 @@ async function leads(fixed) {
       { title: 'متابعات متأخرة', hint: 'فات موعدها', rows: lateR.map(R) },
       { title: 'متابعة اليوم', rows: todayR.map(R) },
       { title: 'قيد المتابعة', rows: activeR.map(R) },
-      { title: 'سجّلوا ولم تبدأ متابعتهم', hint: 'تواصل معهم لإكمال التسجيل أو احذف من ليس عميلاً من داخل الملف', rows: au.map(R) },
+      ...Object.values(au.reduce((m, l) => { const c = regCat(l.next_step)[0], k = l.platform + '|' + c; (m[k] ||= { title: c, tag: l.platform, rows: [], auto: 1 }).rows.push(R(l)); return m; }, {})),
       { title: 'انتهت متابعتهم', hint: 'عملاء فعّالون أو غير مهتمين', rows: doneR.map(R) }], 'lead')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
     if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
