@@ -134,6 +134,24 @@ table.lt col:nth-child(1){width:26%!important}
 .lbtn{margin-inline-start:auto;background:none;border:0;color:var(--brand);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:4px 0}
 .lbtn:hover{text-decoration:underline}
 .grp-h h3 span{background:#efede7}
+
+/* قائمة راقية */
+.grp{margin-bottom:26px}
+.grp-h{margin:0 4px 10px}.grp-h h3{font-size:15px;font-weight:700;color:#24302f}.grp-h h3 span{background:transparent;color:#8a9493;font-weight:500;padding:0;margin-inline-start:6px}.grp-h small{color:#9aa3a2;font-size:12.5px}
+.llist{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(20,40,40,.05),0 0 0 1px rgba(20,40,40,.05);overflow:hidden}
+.lrow{display:grid;grid-template-columns:38px minmax(0,1fr) 110px 120px 70px;align-items:center;gap:14px;padding:14px 20px;cursor:pointer;transition:background .15s}
+.lrow+.lrow{border-top:1px solid #f1efea}
+.lrow:hover{background:#fafaf7}
+.lr-av{width:38px;height:38px;border-radius:50%;background:#f1f3f2;color:#5c6968;display:grid;place-items:center;font-weight:700;font-size:15px}
+.lr-main{min-width:0}.lr-main b{display:block;font-size:15px;font-weight:600;color:#1c2928;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-main small{display:block;font-size:13px;color:#8b9594;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-plat{font-size:13px;color:#5c6968}
+.lr-when{font-size:13px;color:#8b9594}.lr-when.late{color:#c0533f;font-weight:600}
+.lrow.is-late .lr-av{background:#fbeeeb;color:#c0533f}
+.lr-go{background:none;border:0;font:inherit;font-size:13px;font-weight:600;color:#0f4c5c;cursor:pointer;justify-self:end;opacity:.55;transition:opacity .15s}
+.lrow:hover .lr-go{opacity:1}
+.chips button{border-color:#e7e3da;color:#4a5655}
+@media(max-width:700px){.lrow{grid-template-columns:34px minmax(0,1fr) auto;padding:12px 14px}.lr-plat,.lr-go{display:none}}
 </style>
 </head>
 <body>
@@ -316,11 +334,12 @@ function listTable(groups, kind) {
   // groups: [{title, hint, rows:[{x, o}]}]
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
   return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-    <div class="lcards">${g.rows.map(({ x, o }) => `<article class="lcard lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
-      <div class="lcard-t"><b>${esc(o.title)}</b><small>${esc(o.col2 || '')}${o.col2 ? ' · ' : ''}${esc(o.stage)}</small></div>
-      ${x.next_step ? `<p class="lcard-step">${esc(x.next_step)}</p>` : ''}
-      <div class="lcard-f"><small class="${o.late ? 'late' : ''}">${o.auto ? (x.created_at ? 'سجّل ' + esc(fmtReg(x.created_at)) : '') : (x.next_date ? 'المتابعة: ' + esc(fmtD(x.next_date)) : 'بلا موعد')}</small>
-      <button class="lbtn" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح'}</button></div></article>`).join('')}</div></section>`).join('')
+    <div class="llist">${g.rows.map(({ x, o }) => `<div class="lrow lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
+      <div class="lr-av">${esc((o.title || '؟').trim().charAt(0))}</div>
+      <div class="lr-main"><b>${esc(o.title)}</b><small>${x.next_step ? esc(x.next_step) : esc(o.stage)}</small></div>
+      <span class="lr-plat">${esc(o.col2 || '')}</span>
+      <span class="lr-when ${o.late ? 'late' : ''}">${o.auto ? (x.created_at ? esc(fmtReg(x.created_at)) : '') : (x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد')}</span>
+      <button class="lr-go" data-open="${o.key}" title="${o.auto ? 'ابدأ المتابعة' : 'فتح'}">${o.auto ? 'ابدأ' : 'فتح'} ‹</button></div>`).join('')}</div></section>`).join('')
     || '<div class="empty-st">لا يوجد شيء هنا.</div>';
 }
 function chips(list, counts, cur, id) {
