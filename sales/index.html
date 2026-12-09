@@ -219,6 +219,24 @@ main{max-width:1120px;padding:20px 36px 70px}
 .ov-fresh{border-top:0!important;color:var(--mu)}
 .chips{scrollbar-width:none;overflow-y:hidden}.chips::-webkit-scrollbar{display:none}
 .lbar{margin-bottom:22px}.stsel{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink);width:auto;margin:0}
+
+.ov-two{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:16px}
+.ov-panel{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:18px 0 6px;min-width:0}
+.ov-ph{display:flex;align-items:center;gap:8px;padding:0 20px 12px;border-bottom:1px solid #eef1f1}
+.ov-ph h2{margin:0;font-size:15px;font-weight:600}.ov-ph .cnt{background:#eef3f4;color:var(--br);font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px}
+.ov-link{margin-inline-start:auto;color:var(--br);font-size:13px;font-weight:600;text-decoration:none}
+.ov-r{display:grid;grid-template-columns:34px minmax(0,1fr) auto 64px 64px;gap:12px;align-items:center;padding:11px 20px}
+.ov-r2{grid-template-columns:34px minmax(0,1fr) auto}
+.ov-r+.ov-r{border-top:1px solid #f1f3f3}
+.ov-r .lr-av{width:34px;height:34px;font-size:13px}.lr-av.late{background:#f7e7e3;color:var(--al)}
+.ov-m{min-width:0;line-height:1.7}.ov-m b{display:block;font-weight:600;font-size:14px;padding-inline-end:2px}.ov-m small{display:block;color:var(--mu);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-pl{color:var(--mu);font-size:12.5px;white-space:nowrap}
+.ov-st{font-size:12px;font-weight:600;text-align:center;border-radius:6px;padding:2px 0}.ov-st.late{color:var(--al);background:#fbefec}.ov-st.now{color:#8a6a1f;background:#f8f1e1}
+.ov-wa{font-size:12.5px;color:var(--br);font-weight:600;text-decoration:none;text-align:end}.ov-wa:hover{text-decoration:underline}
+.ov-empty{color:var(--mu);font-size:13.5px;padding:16px 20px;margin:0}
+.ov-more{all:unset;cursor:pointer;color:var(--br);font-size:13px;font-weight:600;padding:10px 20px}
+.lr-main b,.lcard-t b{padding-inline-end:2px;line-height:1.7}
+@media(max-width:900px){.ov-two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -366,23 +384,34 @@ async function over() {
   const totRev = rows.reduce((s, r) => s + r.rev, 0);
   const wa = ph => ph ? `https://wa.me/${String(ph).replace(/\D/g, '').replace(/^0/, '966')}` : '';
   app.innerHTML = `
-  <section class="ov-today">
-    <div class="ov-head"><h2>متابعات اليوم</h2><span class="muted">${due.length ? `${num(due.length)} بحاجة لتواصل` : ''}</span></div>
-    ${due.length ? `<div class="ov-due">${due.slice(0, 6).map(d => `<div class="ov-item">
-        <div><b>${esc(d.name)}</b><span class="ov-tag">${esc(d.what)} · ${esc(d.platform || '')}</span><div class="muted">${esc(d.next_step || 'بلا خطوة محددة')}</div></div>
-        <div class="ov-act"><span class="${d.next_date < t ? 'late' : 'ov-today-d'}">${d.next_date < t ? 'متأخرة' : 'اليوم'}</span>${d.phone ? `<a class="btn o s" href="${wa(d.phone)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div></div>`).join('')}</div>
-      ${due.length > 6 ? `<button class="btn o s" onclick="TAB='leads';show()">عرض الكل (${num(due.length)})</button>` : ''}`
-    : '<p class="ov-ok">لا توجد متابعات متأخرة. أحسنتم.</p>'}
-    ${fresh.length ? `<p class="ov-fresh">${num(fresh.length)} ${fresh.length === 1 ? 'شخص سجّل' : 'أشخاص سجّلوا'} في المنصات خلال آخر 7 أيام: ${fresh.slice(0, 4).map(f => `<b>${esc(f.name)}</b> (${esc(f.platform)})`).join('، ')}${fresh.length > 4 ? '…' : ''} <a href="#" onclick="TAB='leads';show();return false">تابعهم ←</a></p>` : ''}
+  <div class="ov-two">
+  <section class="ov-panel">
+    <div class="ov-ph"><h2>متابعات مستحقة</h2><span class="cnt">${num(due.length)}</span></div>
+    ${due.length ? `<div class="ov-rows">${due.slice(0, 6).map(d => `<div class="ov-r">
+        <div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
+        <div class="ov-m"><b>${esc(d.name)}</b><small>${esc(d.next_step || '—')}</small></div>
+        <span class="ov-pl">${esc(d.platform || '')}</span>
+        <span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? 'متأخرة' : 'اليوم'}</span>
+        ${d.phone ? `<a class="ov-wa" href="${wa(d.phone)}" target="_blank" rel="noopener" title="واتساب">واتساب</a>` : '<span></span>'}</div>`).join('')}</div>
+      ${due.length > 6 ? `<button class="ov-more" onclick="TAB='leads';show()">عرض الكل</button>` : ''}`
+    : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
   </section>
+  <section class="ov-panel">
+    <div class="ov-ph"><h2>تسجيلات آخر 7 أيام</h2><span class="cnt">${num(fresh.length)}</span>${fresh.length ? `<a class="ov-link" href="#" onclick="TAB='leads';show();return false">متابعة</a>` : ''}</div>
+    ${fresh.length ? `<div class="ov-rows">${fresh.slice(0, 6).map(f => `<div class="ov-r ov-r2">
+        <div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div>
+        <div class="ov-m"><b>${esc(f.name)}</b><small>${esc(f.platform || '')}</small></div>
+        <span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('')}</div>` : '<p class="ov-empty">لا تسجيلات جديدة</p>'}
+  </section>
+  </div>
   <div class="ov-kpis">
-    <div><small>عملاء محتملون لإتقان</small><b>${num(ls.filter(l => openL(l) && l.platform !== 'حوكم').length + AUTO.filter(a => a.platform !== 'حوكم').length)}</b><span class="muted">وعملاء حوكم المحتملون: ${num(ls.filter(l => openL(l) && l.platform === 'حوكم').length + AUTO.filter(a => a.platform === 'حوكم').length)}</span></div>
-    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">من المتابعة اليدوية</span></div>
-    <div><small>شراكات نشطة</small><b>${num(ps.filter(p => !['متوقفة','فكرة'].includes(p.stage)).length)}</b><span class="muted">${num(ps.filter(p => p.stage === 'اتفاقية موقعة').length)} اتفاقية موقعة</span></div>
-    <div><small>مدفوعات مسجّلة في المنصات</small><b>${num(totRev)} <i>ر.س</i></b><span class="muted">إجمالي ما سُجّل دفعه</span></div>
+    <div><small>عملاء محتملون</small><b>${num(ls.filter(l => openL(l) && l.platform !== 'حوكم').length + AUTO.filter(a => a.platform !== 'حوكم').length)}</b><span class="muted">حوكم: ${num(ls.filter(l => openL(l) && l.platform === 'حوكم').length + AUTO.filter(a => a.platform === 'حوكم').length)}</span></div>
+    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">مُتابَعون يدوياً</span></div>
+    <div><small>شراكات نشطة</small><b>${num(ps.filter(p => !['متوقفة','فكرة'].includes(p.stage)).length)}</b><span class="muted">${num(ps.filter(p => p.stage === 'اتفاقية موقعة').length)} موقّعة</span></div>
+    <div><small>المدفوعات</small><b>${num(totRev)} <i>ر.س</i></b><span class="muted">إجمالي المدفوع</span></div>
   </div>
   <section class="ov-plat">
-    <div class="ov-head"><h2>المنصات</h2><span class="muted">اضغط على أي منصة لرؤية تفاصيلها · آخر تحديث ${new Date(data.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</span></div>
+    <div class="ov-head"><h2>المنصات</h2><span class="muted">آخر تحديث ${new Date(data.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</span></div>
     <div class="wrapx"><table class="ov-t"><thead><tr><th>المنصة</th><th>عملاء محتملون</th><th>جدد خلال 30 يوماً</th><th>أهم مؤشر</th><th>المدفوعات (ر.س)</th></tr></thead>
     ${rows.map((r, i) => { const dim = !r.leads && !r.nw && !Number(r.k.t) && !r.rev;
       return `<tbody class="${dim ? 'dim' : ''}"><tr class="ov-row" data-i="${i}"><td><b>${esc(r.p.name)}</b></td><td>${num(r.leads)}</td><td>${r.nw ? `<span class="up" dir="ltr">+${num(r.nw)}</span>` : '<span class="muted">—</span>'}</td>
