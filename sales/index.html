@@ -109,6 +109,18 @@ table.lt col:nth-child(1){width:26%!important}
 .lt-s{color:#5f6d6d}
 .pill{font-size:12px;padding:3px 10px}
 .lt-r.is-late td:first-child{box-shadow:inset -3px 0 0 #d98b7c}
+
+.lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.lcard{background:#fff;border:1px solid #ece7dc;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;box-shadow:0 1px 2px rgba(19,42,42,.04);transition:transform .15s,box-shadow .15s}
+.lcard:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(19,42,42,.08)}
+.lcard.is-late{border-color:#f0cfc7;background:linear-gradient(#fff,#fff) padding-box}
+.lcard.is-late .lcard-av{background:#fbe9e5;color:var(--bad)}
+.lcard-h{display:flex;align-items:center;gap:12px}
+.lcard-av{width:42px;height:42px;border-radius:14px;background:#e8f0f1;color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.lcard-t{flex:1;min-width:0}.lcard-t b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lcard-t small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcard-tags{display:flex;gap:8px;flex-wrap:wrap}.lcard-tags span{background:#f6f4ef;border-radius:999px;padding:3px 10px;font-size:12.5px;color:#3d4d4d}
+.lcard-step{margin:0;font-size:14px;color:#2b3b3b;background:#faf8f3;border-radius:12px;padding:8px 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lcard-f{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:10px;border-top:1px solid #f0ece3}.lcard-f small{color:var(--muted);font-size:12.5px}.lcard-f small.late{color:var(--bad);font-weight:700}.lcard-f .btn{margin-inline-start:auto;border-radius:10px}
 </style>
 </head>
 <body>
@@ -291,14 +303,12 @@ function listTable(groups, kind) {
   // groups: [{title, hint, rows:[{x, o}]}]
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
   return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-    <div class="wrapx"><table class="lt"><colgroup><col style="width:22%"><col style="width:12%"><col style="width:14%"><col style="width:11%"><col style="width:12%"><col><col style="width:130px"></colgroup><thead>${head}</thead><tbody>${g.rows.map(({ x, o }) => `<tr class="lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
-      <td><b>${esc(o.title)}</b>${o.sub ? `<div class="lt-s">${esc(o.sub)}</div>` : ''}${x.created_at ? `<div class="lt-s">📅 ${o.auto ? 'سجّل' : 'أُضيف'}: ${esc(fmtReg(x.created_at))}</div>` : ''}</td>
-      <td>${esc(o.col2 || '—')}</td>
-      <td><span class="pill ${o.stageCls}">${esc(o.stage)}</span></td>
-      <td>${o.auto ? '<span class="muted">—</span>' : lastC(x.last_contact)}</td>
-      <td>${o.auto ? '<span class="muted">—</span>' : `<span class="${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : '<span class="muted">بلا موعد</span>'}</span>`}</td>
-      <td class="lt-step">${esc(x.next_step || '')}</td>
-      <td class="lt-a"><button class="btn s ${o.auto ? 'g' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح'}</button></td></tr>`).join('')}</tbody></table></div></section>`).join('')
+    <div class="lcards">${g.rows.map(({ x, o }) => `<article class="lcard lt-r ${o.late ? 'is-late' : ''} ${o.auto ? 'is-auto' : ''}" data-open="${o.key}">
+      <div class="lcard-h"><div class="lcard-av">${esc((o.title || '؟').trim().charAt(0))}</div><div class="lcard-t"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div><span class="pill ${o.stageCls}">${esc(o.stage)}</span></div>
+      <div class="lcard-tags"><span>🧩 ${esc(o.col2 || '—')}</span>${x.created_at ? `<span>📅 ${esc(fmtReg(x.created_at))}</span>` : ''}</div>
+      ${x.next_step ? `<p class="lcard-step">${esc(x.next_step)}</p>` : ''}
+      <div class="lcard-f">${o.auto ? '<small>لم تبدأ المتابعة بعد</small>' : `<small>آخر تواصل: ${lastC(x.last_contact)}</small><small class="${o.late ? 'late' : ''}">⏰ ${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</small>`}
+      <button class="btn s ${o.auto ? 'g' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح'}</button></div></article>`).join('')}</div></section>`).join('')
     || '<div class="empty-st">لا يوجد شيء هنا.</div>';
 }
 function chips(list, counts, cur, id) {
