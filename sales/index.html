@@ -237,6 +237,48 @@ main{max-width:1120px;padding:20px 36px 70px}
 .ov-more{all:unset;cursor:pointer;color:var(--br);font-size:13px;font-weight:600;padding:10px 20px}
 .lr-main b,.lcard-t b{padding-inline-end:2px;line-height:1.7}
 @media(max-width:900px){.ov-two{grid-template-columns:1fr}}
+
+/* === مكونات الإصدار الاحترافي === */
+.bdg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.bdg i{font-style:normal;font-size:10px}
+.b-new{background:#eef1f2;color:#4c5a5e}.b-con{background:#e6f0f3;color:#1d5c6c}.b-int{background:#f8f0de;color:#7d5c15}.b-reg{background:#e5f2ec;color:#21684a}.b-act{background:#dcefe5;color:#155a3b}.b-off{background:#f3eceb;color:#8a4a3f}
+.lrow{grid-template-columns:36px minmax(0,1fr) 92px 128px 104px 112px}
+.lr-stg{display:flex}
+.lr-when small{display:block;font-size:11px;color:#9aa6a9;font-weight:400}
+.lr-go{opacity:1!important;border:1px solid var(--ln);border-radius:8px;padding:6px 10px;font-size:12.5px;justify-self:end;background:#fff}
+.lr-go:hover{border-color:var(--br)}.lr-go.pri{background:var(--br);color:#fff;border-color:var(--br)}.lr-go.pri:hover{background:var(--br2)}
+.lr-go:focus-visible,.lrow:focus-visible,.ov-r2:focus-visible,.bcard:focus-visible,.fclr:focus-visible,.seg button:focus-visible,#mnu:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.fact{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-10px 0 18px}
+.ftag{background:#e6f0f3;color:var(--br);border-radius:6px;padding:3px 10px;font-size:12.5px}
+.fclr{all:unset;cursor:pointer;color:var(--al);font-size:12.5px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{all:unset;cursor:pointer;padding:9px 14px;font-size:13.5px;color:var(--mu)}.seg button.on{background:var(--br);color:#fff}
+.board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.bcol{background:#eaeeee;border-radius:12px;padding:10px;min-height:160px}
+.bcol-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.bcol-h>span{font-size:12px;color:var(--mu)}
+.bcard{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:#fff;border-radius:9px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--ln)}
+.bcard b{display:block;font-size:13.5px;font-weight:600}.bcard small{display:block;color:var(--mu);font-size:12px;margin-top:2px}.bcard em{display:block;font-style:normal;font-size:11.5px;color:var(--mu);margin-top:6px}
+.bcard.is-late{border-color:#ecc9c1}.bcard.is-late em{color:var(--al);font-weight:600}
+.bempty{color:#9aa6a9;font-size:12px;text-align:center;margin:20px 0}
+.empty-st{background:#fff;border:1px dashed #cfd8d9;border-radius:14px;padding:28px;text-align:center}.empty-st b{display:block;font-size:15px}.empty-st p{color:var(--mu);margin:6px 0 14px;text-align:center}
+.empty-st.err{border-color:#e7c2b9}.empty-st.err b{color:var(--al)}
+.ld{display:flex;flex-direction:column;gap:10px}.ld span{display:block;height:64px;border-radius:12px;background:linear-gradient(90deg,#e9eded,#f3f5f5,#e9eded);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.ov-r{grid-template-columns:34px minmax(0,1fr) auto auto 56px}
+.ov-st{padding:2px 8px;white-space:nowrap}
+.ov-r2{cursor:pointer}.ov-r2:hover{background:#f8fafa}
+#mnu{display:none}
+@media(max-width:900px){
+ body.in #side{position:fixed;inset-block:0;inset-inline-start:0;width:260px;height:100vh;flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:22px 14px;transform:translateX(100%);transition:transform .2s;z-index:50}
+ body.nav-open #side{transform:none;box-shadow:-10px 0 30px #0003}
+ #side nav{flex-direction:column}.side-f{display:flex}
+ #mnu{display:block;all:unset;cursor:pointer;font-size:22px;color:var(--ink);padding:4px 8px}
+ .ph{flex-wrap:wrap;align-items:center;padding-top:18px}
+ .lrow{grid-template-columns:34px minmax(0,1fr) auto;row-gap:6px}
+ .lr-plat{display:none}.lr-stg{grid-column:2}.lr-when{grid-column:2}.lr-go{grid-column:3;grid-row:1/3;display:block}
+ .ov-r{grid-template-columns:34px minmax(0,1fr) auto}.ov-pl,.ov-wa{display:none}
+}
+@media(prefers-reduced-motion:reduce){.ld span{animation:none}#side{transition:none}}
 </style>
 </head>
 <body>
@@ -245,7 +287,7 @@ main{max-width:1120px;padding:20px 36px 70px}
   <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="hwkm"><i>▣</i>حوكم</button></nav>
   <div class="side-f"><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
 </aside>
-<div id="page"><div class="ph" id="ph" hidden><div><h1 id="pht">نظرة عامة</h1><p id="phs"></p></div><button id="hadd" hidden>+ عميل جديد</button></div>
+<div id="page"><div class="ph" id="ph" hidden><button id="mnu" aria-label="فتح القائمة" aria-expanded="false">☰</button><div><h1 id="pht">نظرة عامة</h1><p id="phs"></p></div><button id="hadd" hidden>+ عميل جديد</button></div>
 <main id="app"><p class="muted">جارٍ التحميل…</p></main></div>
 <div id="modal"><div id="mbox"></div></div><div class="toast" id="toast"></div>
 <script>
@@ -271,7 +313,7 @@ const PKINDS = ['إحالة عملاء','تكامل منصات','خدمة مشت
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
 const HWKM_FEED = 'https://omddnkofsdtwfjkxdktt.supabase.co/functions/v1/itqan-sales-feed';
-let FEED = null, OWNER = false;
+let FEED = null, OWNER = false, PV = 'list';
 const keyOf = a => a.phone ? 'p:' + String(a.phone).replace(/\D/g, '').replace(/^(966|0)/, '') : (a.email ? 'e:' + a.email.toLowerCase() : null);
 let FEEDP = null;
 async function hwkmFeed(force) {
@@ -362,8 +404,8 @@ function login(mode) {
 function show() { const PT = { over: ['نظرة عامة', 'ما يحتاج انتباهك اليوم، وأرقام المنصات'], leads: ['العملاء المحتملون', 'كل من سجّل أو أُضيف في منصات إتقان'], partners: ['الشراكات', 'الجهات التي نبني معها تعاوناً'], hwkm: ['حوكم', 'العملاء المحتملون لمنصة حوكم'] }[TAB]; $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
 
 async function over() {
-  app.innerHTML = '<p class="muted">جارٍ جمع الأرقام من المنصات…</p>';
-  let data, L, P; try { [data, L, P] = await Promise.all([get('over'), get('leads'), get('partners')]); } catch (e) { app.innerHTML = '<p class="late">تعذر جلب الأرقام</p>'; return; }
+  app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
+  let data, L, P; try { [data, L, P] = await Promise.all([get('over'), get('leads'), get('partners')]); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر جلب الأرقام</b><p>تحقق من الاتصال ثم اضغط «تحديث البيانات».</p></div>'; return; }
   const HF = FEED;
   if (!HF) hwkmFeed().then(() => { if (TAB === 'over') over(); });
   const ls = L || [], ps = P || [], t = today();
@@ -391,14 +433,14 @@ async function over() {
         <div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
         <div class="ov-m"><b>${esc(d.name)}</b><small>${esc(d.next_step || '—')}</small></div>
         <span class="ov-pl">${esc(d.platform || '')}</span>
-        <span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? 'متأخرة' : 'اليوم'}</span>
+        <span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? '! متأخرة · ' + esc(fmtD(d.next_date)) : '● اليوم'}</span>
         ${d.phone ? `<a class="ov-wa" href="${wa(d.phone)}" target="_blank" rel="noopener" title="واتساب">واتساب</a>` : '<span></span>'}</div>`).join('')}</div>
       ${due.length > 6 ? `<button class="ov-more" onclick="TAB='leads';show()">عرض الكل</button>` : ''}`
     : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
   </section>
   <section class="ov-panel">
     <div class="ov-ph"><h2>تسجيلات آخر 7 أيام</h2><span class="cnt">${num(fresh.length)}</span>${fresh.length ? `<a class="ov-link" href="#" onclick="TAB='leads';show();return false">متابعة</a>` : ''}</div>
-    ${fresh.length ? `<div class="ov-rows">${fresh.slice(0, 6).map(f => `<div class="ov-r ov-r2">
+    ${fresh.length ? `<div class="ov-rows">${fresh.slice(0, 6).map(f => `<div class="ov-r ov-r2" role="button" tabindex="0" onclick="TAB='leads';show()" onkeydown="if(event.key==='Enter'){TAB='leads';show()}">
         <div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div>
         <div class="ov-m"><b>${esc(f.name)}</b><small>${esc(f.platform || '')}</small></div>
         <span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('')}</div>` : '<p class="ov-empty">لا تسجيلات جديدة</p>'}
@@ -434,21 +476,26 @@ function listTable(groups, kind) {
   // groups: [{title, hint, rows:[{x, o}]}]
   const head = `<tr><th>${kind === 'lead' ? 'العميل' : 'الشركة'}</th><th>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</th><th>المرحلة</th><th>آخر تواصل</th><th>المتابعة القادمة</th><th>الخطوة التالية</th><th></th></tr>`;
   return groups.filter(g => g.rows.length).map(g => `<section class="grp"><div class="grp-h"><h3>${esc(g.title)} <span>${num(g.rows.length)}</span></h3>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-    <div class="llist">${g.rows.map(({ x, o }) => `<div class="lrow lt-r ${o.late ? 'is-late' : ''}" data-open="${o.key}">
-      <div class="lr-av">${esc((o.title || '؟').trim().charAt(0))}</div>
-      <div class="lr-main"><b>${esc(o.title)}</b><small>${x.next_step ? esc(x.next_step) : esc(o.stage)}</small></div>
-      <span class="lr-plat">${esc(o.col2 || '')}</span>
-      <span class="lr-when ${o.late ? 'late' : ''}">${o.auto ? (x.created_at ? esc(fmtReg(x.created_at)) : '') : (x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد')}</span>
-      <button class="lr-go" data-open="${o.key}" title="${o.auto ? 'ابدأ المتابعة' : 'فتح'}">${o.auto ? 'ابدأ' : 'فتح'} ‹</button></div>`).join('')}</div></section>`).join('')
-    || '<div class="empty-st">لا يوجد شيء هنا.</div>';
+    <div class="llist" role="list">${g.rows.map(({ x, o }) => `<div class="lrow lt-r ${o.late ? 'is-late' : ''}" role="listitem" data-open="${o.key}">
+      <div class="lr-av" aria-hidden="true">${esc((o.title || '؟').trim().charAt(0))}</div>
+      <div class="lr-main"><b dir="auto">${esc(o.title)}</b><small dir="auto">${x.next_step ? esc(x.next_step) : (o.sub ? esc(o.sub) : 'لا توجد خطوة محددة')}</small></div>
+      <span class="lr-plat">${esc(o.col2 || '—')}</span>
+      <span class="lr-stg">${badge(o.stage)}</span>
+      <span class="lr-when ${o.late ? 'late' : ''}"><small>${o.auto ? 'التسجيل' : 'المتابعة'}</small>${o.auto ? (x.created_at ? esc(fmtReg(x.created_at)) : '—') : (x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد')}</span>
+      <button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}" aria-label="${o.auto ? 'ابدأ متابعة' : 'افتح ملف'} ${esc(o.title)}">${o.auto ? 'ابدأ المتابعة' : 'فتح الملف'}</button></div>`).join('')}</div></section>`).join('')
+    || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا يوجد عملاء مطابقون. غيّر البحث أو امسح الفلاتر.'}</p></div>`;
 }
+const SB = { 'جديد': ['●','b-new'], 'تم التواصل': ['◐','b-con'], 'مهتم': ['★','b-int'], 'سجّل في المنصة': ['✓','b-reg'], 'عميل فعّال': ['✔','b-act'], 'غير مهتم': ['✕','b-off'],
+  'فكرة': ['○','b-new'], 'تواصل أولي': ['◐','b-con'], 'اجتماع': ['◑','b-int'], 'عرض شراكة': ['◕','b-int'], 'اتفاقية موقعة': ['✔','b-act'], 'متوقفة': ['■','b-off'] };
+const badge = st => { const b = SB[st] || ['•','b-new']; return `<span class="bdg ${b[1]}"><i aria-hidden="true">${b[0]}</i>${esc(st || '')}</span>`; };
+function fbar(active, clearId) { return active.length ? `<div class="fact">${active.map(a => `<span class="ftag">${esc(a)}</span>`).join('')}<button class="fclr" id="${clearId}">مسح الفلاتر</button></div>` : ''; }
 function chips(list, counts, cur, id) {
   return `<select class="stsel" id="${id}"><option value="">كل المراحل (${num(counts.all)})</option>${list.map(sx => `<option value="${esc(sx)}" ${cur === sx ? 'selected' : ''}>${esc(sx)} (${num(counts[sx] || 0)})</option>`).join('')}</select>`;
 }
 
 async function leads(fixed) {
-  if (!C.leads || (fixed && !FEED)) app.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
-  let manual; try { manual = await get('leads'); } catch (e) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
+  if (!C.leads || (fixed && !FEED)) app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
+  let manual; try { manual = await get('leads'); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال ثم اضغط «تحديث البيانات».</p></div>'; return; }
   const t = today();
   const all = manual.concat(await autoLeads(manual, fixed ? 'wait' : '')).filter(l => fixed ? l.platform === fixed : l.platform !== 'حوكم');
   if (fixed) LF.p = fixed;
@@ -458,17 +505,20 @@ async function leads(fixed) {
   const R = (l) => ({ x: l, o: { key: 'L' + all.indexOf(l), title: l.auto && l.org ? l.org : l.name, sub: l.auto && l.org ? l.name : l.org, col2: l.platform, auto: l.auto, stage: l.stage, stageCls: 's' + STAGES.indexOf(l.stage),
     late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) } });
   const man = rows.filter(l => !l.auto), au = rows.filter(l => l.auto);
-  const lateR = man.filter(l => R(l).o.late), activeR = man.filter(l => !R(l).o.late && !['عميل فعّال','غير مهتم'].includes(l.stage)), doneR = man.filter(l => ['عميل فعّال','غير مهتم'].includes(l.stage));
+  const lateR = man.filter(l => R(l).o.late && l.next_date < t), todayR = man.filter(l => R(l).o.late && l.next_date === t), activeR = man.filter(l => !R(l).o.late && !['عميل فعّال','غير مهتم'].includes(l.stage)), doneR = man.filter(l => ['عميل فعّال','غير مهتم'].includes(l.stage));
   app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"></div>${fixed ? '' : `<select id="fp"><option value="">كل منصات إتقان</option>${opts(PLATS.filter(x => x !== 'حوكم'), LF.p)}</select>`}${chips(STAGES, cnt, LF.s, 'stg')}${OWNER ? '<button class="btn o s" id="hidden">المحذوفون</button>' : ''}</div>
+    ${fbar([!fixed && LF.p ? 'المنصة: ' + LF.p : '', LF.s ? 'المرحلة: ' + LF.s : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'lclr')}
     ${listTable([
-      { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: lateR.map(R) },
+      { title: 'متابعات متأخرة', hint: 'فات موعدها', rows: lateR.map(R) },
+      { title: 'متابعة اليوم', rows: todayR.map(R) },
       { title: 'قيد المتابعة', rows: activeR.map(R) },
-      { title: 'سجّلوا في المنصات ولم تبدأ متابعتهم', hint: 'اضغط «ابدأ المتابعة» أو احذف من ليس عميلاً من داخل الملف', rows: au.map(R) },
+      { title: 'سجّلوا ولم تبدأ متابعتهم', hint: 'تواصل معهم لإكمال التسجيل أو احذف من ليس عميلاً من داخل الملف', rows: au.map(R) },
       { title: 'انتهت متابعتهم', hint: 'عملاء فعّالون أو غير مهتمين', rows: doneR.map(R) }], 'lead')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
     if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
     profileView('lead', l, false, all); });
   $('#stg').onchange = e => { LF.s = e.target.value; leads(fixed); };
+  if ($('#lclr')) $('#lclr').onclick = () => { if (!fixed) LF.p = ''; LF.s = ''; LF.q = ''; leads(fixed); };
   if ($('#fp')) $('#fp').onchange = e => { LF.p = e.target.value; leads(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); leads(fixed); };
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = e => { e.preventDefault(); return edit(all.find(l => l.id == b.dataset.ed), fixed); });
@@ -483,19 +533,23 @@ async function leads(fixed) {
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
 async function partners() {
-  let all; try { all = await get('partners'); } catch (e) { app.innerHTML = '<p class="late">تعذر التحميل</p>'; return; }
+  let all; try { all = await get('partners'); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال ثم اضغط «تحديث البيانات».</p></div>'; return; }
   const t = today();
   const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
   const cnt = { all: all.length }; PSTAGES.forEach(x => cnt[x] = all.filter(p => p.stage === x).length);
   const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}</div>
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}<div class="seg" role="group" aria-label="طريقة العرض"><button id="vl" class="${PV === 'list' ? 'on' : ''}" aria-pressed="${PV === 'list'}">قائمة</button><button id="vb" class="${PV === 'board' ? 'on' : ''}" aria-pressed="${PV === 'board'}">مراحل</button></div></div>
+    ${fbar([LF.ps ? 'المرحلة: ' + LF.ps : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'pclr')}
+    ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>سجّل أول جهة تتعاون معها وتابع تقدمها من الفكرة حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : PV === 'board' ? `<div class="board">${PSTAGES.map(st => { const it = rows.filter(p => p.stage === st); return `<section class="bcol"><div class="bcol-h">${badge(st)}<span>${num(it.length)}</span></div>${it.map(p => `<button class="bcard ${P2(p).o.late ? 'is-late' : ''}" data-open="${P2(p).o.key}"><b dir="auto">${esc(p.company)}</b><small dir="auto">${esc(p.next_step || p.contact || '—')}</small>${p.next_date ? `<em>${esc(fmtD(p.next_date))}</em>` : ''}</button>`).join('') || '<p class="bempty">لا يوجد</p>'}</section>`; }).join('')}</div>` : `
     ${listTable([
       { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'قيد العمل', rows: rows.filter(p => !(p.next_date && p.next_date <= t) && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'اتفاقيات موقعة', rows: rows.filter(p => p.stage === 'اتفاقية موقعة').map(P2) },
-      { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`;
+      { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); profileView('partner', all[+el.dataset.open.slice(1)], false, all); });
   $('#pstg').onchange = e => { LF.ps = e.target.value; partners(); };
+  $('#vl').onclick = () => { PV = 'list'; partners(); }; $('#vb').onclick = () => { PV = 'board'; partners(); };
+  if ($('#pclr')) $('#pclr').onclick = () => { LF.ps = ''; LF.q = ''; partners(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = e => { e.preventDefault(); editP(all.find(p => p.id == b.dataset.pe)); });
   bindLog(all);
@@ -607,6 +661,8 @@ function edit(l, fixed) {
 $('#rf').onclick = () => { Object.keys(C).forEach(k => delete C[k]); FEED = null; try { sessionStorage.removeItem('itq_hw'); } catch (e) {} toast('جارٍ التحديث…'); show(); };
 document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
 $('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, TAB === 'hwkm' ? 'حوكم' : '');
+$('#mnu').onclick = () => { const o = document.body.classList.toggle('nav-open'); $('#mnu').setAttribute('aria-expanded', o); };
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => document.body.classList.remove('nav-open')));
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
 start();
