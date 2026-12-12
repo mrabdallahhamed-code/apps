@@ -126,7 +126,65 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://fpjaupjwikaaxehcqprk.supabase.co';
-const sb = supabase.createClient(SB_URL, 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT');
+// ===== دخول موحّد لبوابة إتقان (مبتدأ + صمّام + المتجر) =====
+// الجلسة تُحفظ في كوكي على نطاق itqanbs.sa كله، فمن سجّل دخوله في أي منصة يكون داخلاً في البقية، والخروج من أي منصة خروج من الكل.
+(function(){
+  var DOMAIN = '.itqanbs.sa', P = 'isso_', CH = 3500;
+  var onDomain = /(^|\.)itqanbs\.sa$/.test(location.hostname);
+  function jar(){ var m = {}; (document.cookie || '').split('; ').forEach(function(c){ var i = c.indexOf('='); if(i > 0) m[c.slice(0, i)] = c.slice(i + 1); }); return m; }
+  function nm(k){ return P + String(k).replace(/[^a-z0-9]/gi, '_'); }
+  function put(c, persist){ document.cookie = c + '; domain=' + DOMAIN + '; path=/; secure; samesite=lax' + (persist ? '; max-age=2592000' : ''); }
+  function cget(k){
+    var m = jar(), n = nm(k), cnt = parseInt(m[n + '_n'] || '0', 10), s = '';
+    if(!cnt) return null;
+    for(var i = 0; i < cnt; i++){ if(m[n + '_' + i] == null) return null; s += m[n + '_' + i]; }
+    try{ return decodeURIComponent(s); }catch(e){ return null; }
+  }
+  function cdel(k){
+    var m = jar(), n = nm(k);
+    Object.keys(m).forEach(function(x){ if(x === n + '_n' || x.indexOf(n + '_') === 0) document.cookie = x + '=; domain=' + DOMAIN + '; path=/; max-age=0; secure; samesite=lax'; });
+  }
+  function cset(k, v, persist){
+    cdel(k);
+    var e = encodeURIComponent(v), parts = [];
+    for(var i = 0; i < e.length; i += CH) parts.push(e.slice(i, i + CH));
+    parts.forEach(function(p, i){ put(nm(k) + '_' + i + '=' + p, persist); });
+    put(nm(k) + '_n=' + parts.length, persist);
+  }
+  var shared = function(k){ return /-auth-token$/.test(k); };
+  // local: المخزن المحلي القديم للمنصة (للمفاتيح غير المشتركة، ولنقل الجلسات القديمة مرة واحدة)
+  window.itqanSSOStorage = function(local, persistFn){
+    local = local || localStorage;
+    persistFn = persistFn || function(){ return true; };
+    return {
+      getItem: function(k){
+        if(!onDomain || !shared(k)) { try{ return local.getItem(k); }catch(e){ return null; } }
+        var v = cget(k);
+        if(v == null){
+          // نقل جلسة قديمة محفوظة محلياً إلى الدخول الموحد (للمستخدمين المسجلين قبل التحديث)
+          var old = null; try{ old = localStorage.getItem(k) || sessionStorage.getItem(k); }catch(e){}
+          if(old && !localStorage.getItem('isso_moved_' + k)){
+            cset(k, old, persistFn());
+            try{ localStorage.setItem('isso_moved_' + k, '1'); localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){}
+            return old;
+          }
+        }
+        return v;
+      },
+      setItem: function(k, v){
+        if(!onDomain || !shared(k)) { try{ local.setItem(k, v); }catch(e){} return; }
+        cset(k, v, persistFn());
+        try{ localStorage.setItem('isso_moved_' + k, '1'); localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){}
+      },
+      removeItem: function(k){
+        try{ localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){}
+        if(onDomain && shared(k)) cdel(k);
+      }
+    };
+  };
+})();
+
+const sb = supabase.createClient(SB_URL, 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT', { auth: { storage: window.itqanSSOStorage(localStorage) } });
 
 const LOGOS = {"mubtada": "https://www.itqanbs.sa/assets/platforms/mubtada-logo-sm.png", "simam": "https://www.itqanbs.sa/assets/platforms/simam-logo-sm.png", "store": "https://store.itqanbs.sa/logo.webp", "estirdad": "https://www.itqanbs.sa/assets/platforms/estirdad-logo-sm.png", "rukn": "https://www.itqanbs.sa/assets/platforms/rukn-logo-sm.png", "wathiq": "https://wathiq.itqanbs.sa/app/icon-192.png", "afandi": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2296%22%20height%3D%2296%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2213%22%20fill%3D%22%230b1f3f%22/%3E%3Cpath%20d%3D%22M11%2032c4%204%2010%205%2015%204%206-1%2011-6%2011-13%22%20fill%3D%22none%22%20stroke%3D%22%234f95ea%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M18%2013c6%200%2010%203%2010%208%200%204-3%206-6%206h-8%22%20fill%3D%22none%22%20stroke%3D%22%23c9a45c%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E", "alphastar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2296%22%20height%3D%2296%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22%2314243A%22/%3E%3Cpath%20d%3D%22M24%209l3.6%209.2%209.9.6-7.6%206.3%202.5%209.6L24%2029.4l-8.4%205.3%202.5-9.6-7.6-6.3%209.9-.6z%22%20fill%3D%22none%22%20stroke%3D%22%23B99A5B%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M17%2039h14%22%20stroke%3D%22%23F5F5F2%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E", "rafeeq": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20width%3D%2296%22%20height%3D%2296%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2213%22%20fill%3D%22%230c3b38%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2217%22%20r%3D%225%22%20fill%3D%22%232bb3a3%22/%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2220%22%20r%3D%224%22%20fill%3D%22%23f0a04b%22/%3E%3Cpath%20d%3D%22M9%2036c1-7%205-11%209-11s7%203%208%206M24%2036c1-5%204-8%207-8s6%203%207%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E", "mehwar": "https://www.itqanbs.sa/assets/platforms/mehwar-logo-sm.png"};
 const CATS = [
@@ -138,14 +196,10 @@ const CATS = [
   { k: 'care', t: 'المجتمع والرعاية', d: 'نربط الجهات الخيرية بمن يقدّم الخدمة.' },
 ];
 const APPS = [
-  { key: 'mubtada', cat: 'start', name: 'مبتدأ', desc: 'تأسيس شركتك في السعودية ومتابعة طلبك حتى صدور السجل التجاري.',
-    long: 'تريد فتح شركة أو مؤسسة؟ تختار نوع الكيان والنشاط، وترفع المستندات، ونتولى نحن إجراءات التأسيس مع الجهات الحكومية حتى يصدر السجل التجاري، وتتابع كل خطوة من حسابك. مناسب للسعوديين والمستثمرين الأجانب.' },
-  { key: 'simam', cat: 'start', name: 'صمّام', desc: 'إدارة طلبات شركتك التشغيلية وتذكيرك بالتزاماتها في موعدها.',
-    long: 'بعد التأسيس تبدأ الالتزامات: تجديد السجل والرخص، والتأمينات، وقوى، والزكاة وغيرها. صمّام يحفظ مواعيدها ويذكّرك قبل انتهائها، وتطلب منه أي خدمة تشغيلية وتتابع تنفيذها.' },
+  { key: 'mubtada', cat: 'start', name: 'بوابة إتقان', desc: 'دراسات الجدوى والاستشارات، وتأسيس الشركات، وخدمات التشغيل (صمّام) بحساب واحد.', url: 'https://start.itqanbs.sa/client/portal.html',
+    long: 'كل ما تحتاجه منشأتك من إتقان في مكان واحد: قبل أن تبدأ تطلب دراسة جدوى أو خطة عمل أو استشارة، وعند التأسيس نتولى إجراءات شركتك حتى يصدر السجل التجاري، وبعد التأسيس تتابع خدمات التشغيل والالتزامات الحكومية. وتتابع كل طلباتك في قائمة واحدة.' },
   { key: 'mehwar', cat: 'start', name: 'محور', desc: 'نظام تخطيط موارد (ERP) يدير حسابات شركتك وعملياتها في مكان واحد.', url: 'https://www.itqanbs.sa/platforms/mehwar/', trial: true,
     long: 'نظام سعودي لإدارة المنشأة: الفواتير الإلكترونية المتوافقة مع الزكاة والضريبة، والمخزون، والمبيعات والمشتريات، والموظفون، والتقارير المالية، كلها في نظام واحد.' },
-  { key: 'store', cat: 'advice', name: 'متجر إتقان', desc: 'دراسات الجدوى والاستشارات وتقييم الشركات، مع عرض سعر واضح.', url: 'https://store.itqanbs.sa/',
-    long: 'تختار الخدمة التي تحتاجها، مثل دراسة جدوى أو خطة عمل أو تقييم شركة أو استشارة حوكمة، وترى سعرها ومدتها قبل الطلب، ثم تتابع التنفيذ وتستلم الملفات من حسابك.' },
   { key: 'estirdad', cat: 'money', name: 'استرداد', desc: 'تحصيل ديونك المتعثرة عبر مكاتب معتمدة ومتابعة كل قضية.',
     long: 'لك أموال متأخرة عند عملاء أو أفراد؟ ترفع المطالبة ومستنداتها، فنحيلها إلى مكتب تحصيل أو محاماة معتمد، وتتابع مراحلها من التواصل الودي حتى التنفيذ.' },
   { key: 'wathiq', cat: 'start', name: 'وثيق', desc: 'إدارة مكتب المحاماة: القضايا والجلسات والموكلون والأتعاب في مكان واحد.',
@@ -158,7 +212,7 @@ const APPS = [
     long: 'تعرض الجمعية حالة طفل يحتاج تأهيلاً، مثل التوحد أو تأخر النطق، دون اسمه أو بياناته، فتقدّم مراكز التأهيل المعتمدة عروضها، وتختار الجمعية الأنسب. وتستطيع المراكز أيضاً تحويل الحالات فيما بينها.' },
 ];
 
-const PUB = { mubtada: 'https://start.itqanbs.sa/', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/', afandi: 'https://alafandi.itqanbs.sa/' };
+const PUB = { mubtada: 'https://start.itqanbs.sa/client/portal.html', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/', afandi: 'https://alafandi.itqanbs.sa/' };
 const $ = id => document.getElementById(id);
 let mode = 'in', capId = null, capTok = '';
 const show = (t, ok) => { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; };
