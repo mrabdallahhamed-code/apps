@@ -417,7 +417,7 @@ async function start() {
   if (!session) return login();
   const { data: me } = await sb.rpc('itqan_sales_me'); const ok = me && me.ok; OWNER = !!(me && me.owner);
   $('#who').textContent = session.user.email; $('#out').hidden = false;
-  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك لا يملك صلاحية الدخول إليها.</p></div>'; return; }
+  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك (' + esc(session.user.email || '') + ') لا يملك صلاحية الدخول إليها.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="sw">الدخول بحساب آخر</button><a class="btn o" href="https://apps.itqanbs.sa/">الرجوع لبوابة إتقان</a></div></div>'; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
   ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); hwkmFeed();
   $('#tabs').hidden = false; $('#hadd').hidden = false; $('#ph').hidden = false; document.body.classList.add('in'); show();
 }
