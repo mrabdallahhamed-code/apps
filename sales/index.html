@@ -427,7 +427,7 @@ const Q = {
 };
 const get = (k, force) => { if (force || !C[k]) { C[k] = Q[k](); C[k].catch(() => delete C[k]); } return C[k]; };
 const toast = m => { if (!/^تعذر/.test(m)) { delete C.leads; delete C.partners; delete C.hid; } const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
-const PLATS = ['خدمات إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
+const PLATS = ['خدمات إتقان','بوابة إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','سجّل في المنصة','عميل فعّال','غير مهتم'];
 const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
 const PSTAGES = ['فكرة','تواصل أولي','اجتماع','عرض شراكة','اتفاقية موقعة','متوقفة'];
@@ -601,7 +601,7 @@ function listTable(groups, kind) {
     <div class="tbl ${g.auto ? 'au' : ''}" role="table"><div class="th" role="row"><span>${kind === 'lead' ? 'الاسم' : 'الجهة'}</span>${g.auto ? '<span>الملاحظة</span><span>تاريخ التسجيل</span>' : `<span>${kind === 'lead' ? 'المنصة' : 'نوع التعاون'}</span><span>المرحلة</span><span>الملاحظة</span><span>المتابعة</span>`}<span></span></div>
     ${g.rows.map(({ x, o }) => `<div class="tr lt-r ${o.late ? 'is-late' : ''}" role="row" data-open="${o.key}">
       <span class="c-n"><b>${esc(o.title)}</b>${o.sub && o.sub !== o.title ? `<small>${esc(o.sub)}</small>` : ''}</span>
-      ${g.auto ? `<span class="c-x">${esc(regCat(x.next_step)[1])}</span><span class="c-d">${x.created_at ? esc(fmtReg(x.created_at)) : '—'}</span>`
+      ${g.auto ? `<span class="c-x">${esc(x.next_step && !/^(owner|حساب)$/.test(x.next_step) ? x.next_step : regCat(x.next_step)[1])}</span><span class="c-d">${x.created_at ? esc(fmtReg(x.created_at)) : '—'}</span>`
         : `<span class="c-p">${esc(o.col2 || '—')}</span><span>${badge(o.stage)}</span><span class="c-x">${esc(x.next_step || '—')}</span><span class="c-d ${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</span>`}
       <span class="c-a"><button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح الملف'}</button></span></div>`).join('')}</div></section>`).join('')
     || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا يوجد عملاء مطابقون. غيّر البحث أو امسح الفلاتر.'}</p></div>`;
@@ -614,6 +614,11 @@ const regCat = st => { const v = String(st || '');
   if (/يضف شرك/.test(v)) return ['سجّل ولم يُضف شركته', 'أكمل معه بيانات الشركة'];
   if (/تجرب/.test(v)) return ['في الفترة التجريبية', 'تابع تجربته وحوّله لاشتراك'];
   if (/فشل|رفض/.test(v)) return ['تعثّر تسجيله', 'ساعده على إكمال التسجيل'];
+  if (/أسرة منتجة/.test(v)) return ['أسرة منتجة نشرت مشروعها', 'اسألها عن احتياجها: شريك أو ممول أو مقدم خدمة'];
+  if (/مستثمر/.test(v)) return ['مستثمر يبحث عن فرص', 'اعرض عليه الفرص المناسبة'];
+  if (/لم ينشر|لم يطلب/.test(v)) return ['سجّل ولم يطلب خدمة بعد', 'اتصل به وتعرّف على احتياجه'];
+  if (/طلب تأسيس|ما بعد التأسيس/.test(v)) return ['طلب خدمة', 'تابع طلبه حتى التعاقد'];
+  if (/^(owner|حساب)$|فرصته|—/.test(v) || v.length > 12) return ['نشر فرصة', 'تابع فرصته وتعرّف على احتياجه'];
   return ['سجّل في المنصة', 'رحّب به وتعرّف على احتياجه']; };
 function fbar(active, clearId) { return active.length ? `<div class="fact">${active.map(a => `<span class="ftag">${esc(a)}</span>`).join('')}<button class="fclr" id="${clearId}">مسح الفلاتر</button></div>` : ''; }
 function chips(list, counts, cur, id) {
