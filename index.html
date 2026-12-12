@@ -196,7 +196,7 @@ const CATS = [
   { k: 'care', t: 'المجتمع والرعاية', d: 'نربط الجهات الخيرية بمن يقدّم الخدمة.' },
 ];
 const APPS = [
-  { key: 'mubtada', cat: 'start', name: 'بوابة إتقان', desc: 'دراسات الجدوى والاستشارات، وتأسيس الشركات، وخدمات التشغيل (صمّام) بحساب واحد.', url: 'https://start.itqanbs.sa/client/portal.html',
+  { key: 'mubtada', cat: 'start', name: 'بوابة إتقان', desc: 'دراسات الجدوى والاستشارات، وتأسيس الشركات، وخدمات التشغيل (صمّام) بحساب واحد.', url: 'https://portal.itqanbs.sa/client/portal.html',
     long: 'كل ما تحتاجه منشأتك من إتقان في مكان واحد: قبل أن تبدأ تطلب دراسة جدوى أو خطة عمل أو استشارة، وعند التأسيس نتولى إجراءات شركتك حتى يصدر السجل التجاري، وبعد التأسيس تتابع خدمات التشغيل والالتزامات الحكومية. وتتابع كل طلباتك في قائمة واحدة.' },
   { key: 'mehwar', cat: 'start', name: 'محور', desc: 'نظام تخطيط موارد (ERP) يدير حسابات شركتك وعملياتها في مكان واحد.', url: 'https://www.itqanbs.sa/platforms/mehwar/', trial: true,
     long: 'نظام سعودي لإدارة المنشأة: الفواتير الإلكترونية المتوافقة مع الزكاة والضريبة، والمخزون، والمبيعات والمشتريات، والموظفون، والتقارير المالية، كلها في نظام واحد.' },
@@ -212,7 +212,7 @@ const APPS = [
     long: 'تعرض الجمعية حالة طفل يحتاج تأهيلاً، مثل التوحد أو تأخر النطق، دون اسمه أو بياناته، فتقدّم مراكز التأهيل المعتمدة عروضها، وتختار الجمعية الأنسب. وتستطيع المراكز أيضاً تحويل الحالات فيما بينها.' },
 ];
 
-const PUB = { mubtada: 'https://start.itqanbs.sa/client/portal.html', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/', afandi: 'https://alafandi.itqanbs.sa/' };
+const PUB = { mubtada: 'https://portal.itqanbs.sa/client/portal.html', simam: 'https://simam.itqanbs.sa/', estirdad: 'https://estirdad.itqanbs.sa/', wathiq: 'https://wathiq.itqanbs.sa/', afandi: 'https://alafandi.itqanbs.sa/' };
 const $ = id => document.getElementById(id);
 let mode = 'in', capId = null, capTok = '';
 const show = (t, ok) => { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; };
