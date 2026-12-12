@@ -618,7 +618,7 @@ const regCat = st => { const v = String(st || '');
   if (/مستثمر/.test(v)) return ['مستثمر يبحث عن فرص', 'اعرض عليه الفرص المناسبة'];
   if (/لم ينشر|لم يطلب/.test(v)) return ['سجّل ولم يطلب خدمة بعد', 'اتصل به وتعرّف على احتياجه'];
   if (/طلب تأسيس|ما بعد التأسيس/.test(v)) return ['طلب خدمة', 'تابع طلبه حتى التعاقد'];
-  if (/^(owner|حساب)$|فرصته|—/.test(v) || v.length > 12) return ['نشر فرصة', 'تابع فرصته وتعرّف على احتياجه'];
+  if (/^(owner|حساب)$|فرصته|—/.test(v)) return ['نشر فرصة', 'تابع فرصته وتعرّف على احتياجه'];
   return ['سجّل في المنصة', 'رحّب به وتعرّف على احتياجه']; };
 function fbar(active, clearId) { return active.length ? `<div class="fact">${active.map(a => `<span class="ftag">${esc(a)}</span>`).join('')}<button class="fclr" id="${clearId}">مسح الفلاتر</button></div>` : ''; }
 function chips(list, counts, cur, id) {
