@@ -67,7 +67,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
+<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="#" id="logln" hidden>سجل النشاط</a><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <div id="modal"></div><div class="toast" id="toast"></div>
 <script>
@@ -104,8 +104,15 @@ async function start(){
   const { data: lbl } = await sb.rpc('itqan_daily_label');
   $('#out').hidden = false;
   if(!lbl){ app.innerHTML = `<div class="auth"><h3>هذه اللوحة خاصة</h3><p>حسابك (${esc(session.user.email)}) ليس له صلاحية على المتابعة اليومية.</p><button class="btn o" id="sw">الدخول بحساب آخر</button></div>`; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
-  ME = lbl; $('#who').textContent = 'مرحباً ' + ME;
+  ME = lbl; $('#who').textContent = 'مرحباً ' + ME; $('#logln').hidden = false;
   await load();
+}
+async function log(action, details){ try{ await sb.from('itqan_daily_audit').insert({ actor: ME, action, details: details || null }); }catch(e){} }
+async function showLog(){
+  const { data, error } = await sb.from('itqan_daily_audit').select('*').order('created_at', { ascending: false }).limit(300);
+  app.innerHTML = `<div class="head"><div><h1>سجل النشاط</h1><p>من دخل اللوحة وماذا فعل.</p></div><button class="btn o" id="back">⟵ رجوع للمهام</button></div>
+    ${error ? '<p class="empty">تعذّر التحميل.</p>' : (data && data.length ? `<div class="list">${data.map(r => `<div class="row" style="grid-template-columns:110px 1fr 170px"><span class="who ${WCLS[r.actor]||''}">${esc(r.actor)}</span><span>${esc(r.action)}${r.details?' — '+esc(r.details):''}</span><span class="due">${new Date(r.created_at).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div>`).join('')}</div>` : '<p class="empty">لا يوجد نشاط مسجَّل بعد.</p>')}`;
+  $('#back').onclick = load;
 }
 async function load(){
   const [{ data: t, error }, { data: n }] = await Promise.all([
@@ -154,16 +161,18 @@ function bind(){
   $('#fc').onchange = e => { F.cat = e.target.value; render(); };
   if($('#clr')) $('#clr').onclick = () => { F = { who:'', cat:'', q:'', view:'' }; render(); };
   $('#add').onclick = () => edit(null);
-  $('#qf').onsubmit = async e => { e.preventDefault();
-    const { error } = await sb.from('itqan_daily_tasks').insert({ title: $('#qt').value.trim(), assignee: $('#qw').value, due: $('#qd').value || null });
-    if(error) return toast('تعذّر الحفظ'); toast('أُضيفت المهمة'); load(); };
+  $('#logln').onclick = e => { e.preventDefault(); showLog(); };
+  $('#qf').onsubmit = async e => { e.preventDefault(); const ttl = $('#qt').value.trim();
+    const { error } = await sb.from('itqan_daily_tasks').insert({ title: ttl, assignee: $('#qw').value, due: $('#qd').value || null });
+    if(error) return toast('تعذّر الحفظ'); toast('أُضيفت المهمة'); log('إضافة مهمة', ttl); load(); };
   document.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const x = T.find(t => t.id == b.dataset.done);
-    await setStatus(x.id, x.status==='تم' ? 'قيد التنفيذ' : 'تم'); });
-  document.querySelectorAll('[data-st]').forEach(s => s.onchange = () => setStatus(s.dataset.st, s.value));
+    await setStatus(x.id, x.status==='تم' ? 'قيد التنفيذ' : 'تم', x); });
+  document.querySelectorAll('[data-st]').forEach(s => s.onchange = () => setStatus(s.dataset.st, s.value, T.find(t => t.id == s.dataset.st)));
   document.querySelectorAll('[data-open]').forEach(d => d.onclick = () => edit(T.find(t => t.id == d.dataset.open)));
 }
-async function setStatus(id, st){ const { error } = await sb.from('itqan_daily_tasks').update({ status: st }).eq('id', id);
-  if(error) return toast('تعذّر التحديث'); toast(st==='تم' ? 'أحسنت، تمت المهمة' : 'تم تحديث الحالة'); load(); }
+async function setStatus(id, st, x){ const { error } = await sb.from('itqan_daily_tasks').update({ status: st }).eq('id', id);
+  if(error) return toast('تعذّر التحديث'); toast(st==='تم' ? 'أحسنت، تمت المهمة' : 'تم تحديث الحالة');
+  log('تحديث حالة', (x ? x.title + ' — ' : '') + (x ? x.status : '') + ' ← ' + st); load(); }
 async function edit(x){
   const m = $('#modal'); const n = x ? (await sb.from('itqan_daily_notes').select('*').eq('task_id', x.id).order('created_at')).data || [] : [];
   x = x || { title:'', details:'', assignee: ME==='نسمة'?'عبدالله':'نسمة', category:'عام', priority:'عادية', status:'جديد', due: today() };
@@ -179,12 +188,12 @@ async function edit(x){
   m.classList.add('on');
   const close = () => m.classList.remove('on');
   $('#cx').onclick = close; m.onclick = e => { if(e.target === m) close(); };
-  $('#ef').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); f.due = f.due || null;
+  $('#ef').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); f.due = f.due || null; const wasNew = !x.id;
     const { error } = x.id ? await sb.from('itqan_daily_tasks').update(f).eq('id', x.id) : await sb.from('itqan_daily_tasks').insert(f);
-    if(error) return toast('تعذّر الحفظ'); close(); toast('حُفظت المهمة'); load(); };
-  if($('#del')) $('#del').onclick = async () => { if(!confirm('حذف هذه المهمة نهائياً؟')) return; await sb.from('itqan_daily_tasks').delete().eq('id', x.id); close(); toast('حُذفت المهمة'); load(); };
-  if($('#nf')) $('#nf').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('itqan_daily_notes').insert({ task_id: x.id, body: $('#nb').value.trim() });
-    if(error) return toast('تعذّر الإرسال'); await load(); edit(T.find(t => t.id === x.id)); };
+    if(error) return toast('تعذّر الحفظ'); close(); toast('حُفظت المهمة'); log(wasNew ? 'إضافة مهمة' : 'تحديث مهمة', f.title); load(); };
+  if($('#del')) $('#del').onclick = async () => { if(!confirm('حذف هذه المهمة نهائياً؟')) return; await sb.from('itqan_daily_tasks').delete().eq('id', x.id); close(); toast('حُذفت المهمة'); log('حذف مهمة', x.title); load(); };
+  if($('#nf')) $('#nf').onsubmit = async e => { e.preventDefault(); const body = $('#nb').value.trim(); const { error } = await sb.from('itqan_daily_notes').insert({ task_id: x.id, body });
+    if(error) return toast('تعذّر الإرسال'); log('إضافة ملاحظة', x.title); await load(); edit(T.find(t => t.id === x.id)); };
 }
 function login(){
   app.innerHTML = `<div class="auth"><h3 style="margin-top:0">دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required><label>كلمة المرور</label><input id="lp" type="password" dir="ltr" required>
@@ -193,7 +202,8 @@ function login(){
   const mount = () => window.turnstile ? turnstile.render('#cap', { sitekey: '0x4AAAAAAFRT2YVtaGHaOlpq', language: 'ar', callback: t => capTok = t }) : setTimeout(mount, 300); mount();
   $('#lf').onsubmit = async e => { e.preventDefault(); if(!capTok) return $('#lerr').textContent = 'انتظر لحظة حتى يكتمل التحقق';
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
-    if(error){ $('#lerr').textContent = 'تأكد من البريد وكلمة المرور'; try{ turnstile.reset(); }catch(x){} return; } start(); };
+    if(error){ $('#lerr').textContent = 'تأكد من البريد وكلمة المرور'; try{ turnstile.reset(); }catch(x){} return; }
+    try{ await sb.rpc('itqan_daily_log_login'); }catch(x){} start(); };
 }
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 start();
