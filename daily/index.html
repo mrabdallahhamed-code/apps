@@ -5,6 +5,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>المتابعة اليومية | إتقان</title>
 <link rel="icon" href="https://www.itqanbs.sa/assets/logo-mark.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="المتابعة اليومية">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -104,17 +107,30 @@ async function saveSub(reg){
   const { data: { user } } = await sb.auth.getUser();
   await sb.from('itqan_daily_push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
 }
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 async function setupBell(){
-  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if(!('serviceWorker' in navigator)) return;
   const reg = await navigator.serviceWorker.register('/daily/sw.js');
-  if(Notification.permission === 'granted'){
+  const supported = 'PushManager' in window && 'Notification' in window;
+  if(supported && Notification.permission === 'granted'){
     const existing = await reg.pushManager.getSubscription();
     if(!existing) try{ await saveSub(reg); }catch(e){}
     return; // مفعّلة بالفعل — لا حاجة لإظهار أي شيء
   }
-  if(Notification.permission === 'denied') return; // رفضها المستخدم سابقاً — لا نزعجه
+  if(supported && Notification.permission === 'denied') return; // رفضها المستخدم سابقاً — لا نزعجه
   let later = 0; try{ later = Number(localStorage.getItem('bm_push_later') || 0); }catch(e){}
   if(later > Date.now()) return;
+  // آيفون: الإشعارات لا تعمل في Safari العادي، تحتاج إضافة الصفحة للشاشة الرئيسية أولاً
+  if(isIOS() && !standalone()){
+    const card = $('#pushcard'); card.hidden = false;
+    card.querySelector('span').textContent = '📲 لتصلك الإشعارات: أضف الصفحة للشاشة الرئيسية أولاً';
+    $('#pushon').textContent = 'كيف؟';
+    $('#pushon').onclick = () => modal(`<div class="box"><h3>خطوة واحدة فقط</h3><ol style="padding-inline-start:18px;line-height:2"><li>اضغط زر المشاركة <b>⬆️</b> أسفل Safari</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح الصفحة من أيقونتها الجديدة، ثم اضغط «تفعيل»</li></ol><button class="btn o" id="cxm">حسناً</button></div>`);
+    $('#pushlater').onclick = () => { card.hidden = true; try{ localStorage.setItem('bm_push_later', Date.now() + 3*864e5); }catch(e){} };
+    return;
+  }
+  if(!supported){ if(isIOS()) return; } // متصفح لا يدعم الإشعارات إطلاقاً (نادر خارج آيفون)
   const card = $('#pushcard'); card.hidden = false;
   $('#pushon').onclick = async () => {
     const perm = await Notification.requestPermission();
@@ -124,6 +140,7 @@ async function setupBell(){
   };
   $('#pushlater').onclick = () => { card.hidden = true; try{ localStorage.setItem('bm_push_later', Date.now() + 3*864e5); }catch(e){} };
 }
+function modal(html){ const m = $('#modal'); m.innerHTML = html; m.classList.add('on'); m.onclick = e => { if(e.target === m || e.target.id === 'cxm') m.classList.remove('on'); }; }
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const fmtD = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday:'short', day:'numeric', month:'short' }) : 'بلا موعد';
