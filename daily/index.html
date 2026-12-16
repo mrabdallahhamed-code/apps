@@ -63,12 +63,15 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .auth{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
 .err{color:var(--bad);font-size:14px;min-height:18px;margin-top:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:20}
+.pushcard{position:fixed;bottom:16px;inset-inline:16px;max-width:420px;margin-inline:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px #0002;z-index:15}
+.pushcard span{flex:1;font-size:13.5px}.pushcard .x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;padding:0 4px}
 @media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.quick{grid-template-columns:1fr 1fr}.quick input:first-child{grid-column:1/-1}.row{grid-template-columns:30px 1fr auto;gap:8px 10px}.row .due,.row .st{grid-column:2/-1;justify-self:start}.f2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="#" id="logln" hidden>سجل النشاط</a><button id="bell" hidden>🔔 تفعيل إشعارات الجوال</button><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
+<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="#" id="logln" hidden>سجل النشاط</a><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
+<div id="pushcard" class="pushcard" hidden><span>🔔 فعّل إشعارات الجوال لتصلك المهام فوراً</span><button class="btn sm" id="pushon">تفعيل</button><button class="x" id="pushlater" aria-label="لاحقاً">✕</button></div>
 <div id="modal"></div><div class="toast" id="toast"></div>
 <script>
 // ===== دخول موحّد لبوابة إتقان =====
@@ -95,24 +98,31 @@ const WCLS = { 'عبدالله':'w1', 'نسمة':'w2', 'مشترك':'w3' };
 let ME = '', T = [], NC = {}, F = { who:'', cat:'', q:'', view:'' }, capTok = '';
 const VAPID_PUB = 'BAr3uJpi4jd4S-8Rmr3FIpbnouJsSat_bpgsvbv_MlLJ2H69OUeyhvTh3K2J9u5EARjDpA3gwoSo6F6qFa7ygy4';
 const b64ToArr = s => { const p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return new Uint8Array([...b].map(c=>c.charCodeAt(0))); };
+async function saveSub(reg){
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToArr(VAPID_PUB) });
+  const j = sub.toJSON();
+  const { data: { user } } = await sb.auth.getUser();
+  await sb.from('itqan_daily_push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+}
 async function setupBell(){
-  const btn = $('#bell'); if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  btn.hidden = false;
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   const reg = await navigator.serviceWorker.register('/daily/sw.js');
-  const existing = await reg.pushManager.getSubscription();
-  btn.textContent = existing ? '🔔 الإشعارات مُفعّلة' : '🔔 تفعيل إشعارات الجوال';
-  btn.onclick = async () => {
-    const cur = await reg.pushManager.getSubscription();
-    if(cur){ toast('الإشعارات مفعّلة بالفعل على هذا الجهاز'); return; }
+  if(Notification.permission === 'granted'){
+    const existing = await reg.pushManager.getSubscription();
+    if(!existing) try{ await saveSub(reg); }catch(e){}
+    return; // مفعّلة بالفعل — لا حاجة لإظهار أي شيء
+  }
+  if(Notification.permission === 'denied') return; // رفضها المستخدم سابقاً — لا نزعجه
+  let later = 0; try{ later = Number(localStorage.getItem('bm_push_later') || 0); }catch(e){}
+  if(later > Date.now()) return;
+  const card = $('#pushcard'); card.hidden = false;
+  $('#pushon').onclick = async () => {
     const perm = await Notification.requestPermission();
+    card.hidden = true;
     if(perm !== 'granted') return toast('لم يتم السماح بالإشعارات');
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToArr(VAPID_PUB) });
-    const j = sub.toJSON();
-    const { data: { user } } = await sb.auth.getUser();
-    const { error } = await sb.from('itqan_daily_push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
-    if(error) return toast('تعذّر تفعيل الإشعارات');
-    btn.textContent = '🔔 الإشعارات مُفعّلة'; toast('تم تفعيل إشعارات الجوال على هذا الجهاز');
+    try{ await saveSub(reg); toast('تم تفعيل إشعارات الجوال ✅'); }catch(e){ toast('تعذّر تفعيل الإشعارات'); }
   };
+  $('#pushlater').onclick = () => { card.hidden = true; try{ localStorage.setItem('bm_push_later', Date.now() + 3*864e5); }catch(e){} };
 }
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
