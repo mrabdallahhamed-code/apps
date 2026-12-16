@@ -67,7 +67,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="#" id="logln" hidden>سجل النشاط</a><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
+<header class="top"><div class="in"><b>المتابعة اليومية</b><span class="sp"></span><span id="who" style="font-size:14px;opacity:.85"></span><a href="#" id="logln" hidden>سجل النشاط</a><button id="bell" hidden>🔔 تفعيل إشعارات الجوال</button><a href="/sales/">لوحة المبيعات</a><button id="out" hidden>خروج</button></div></header>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <div id="modal"></div><div class="toast" id="toast"></div>
 <script>
@@ -93,6 +93,27 @@ const PEOPLE = ['عبدالله','نسمة','مشترك'];
 const CATS = ['عام','إداري','مالي','تشغيل المنصات','عملاء','شركاء','قانوني','تسويق','شخصي'];
 const WCLS = { 'عبدالله':'w1', 'نسمة':'w2', 'مشترك':'w3' };
 let ME = '', T = [], NC = {}, F = { who:'', cat:'', q:'', view:'' }, capTok = '';
+const VAPID_PUB = 'BAr3uJpi4jd4S-8Rmr3FIpbnouJsSat_bpgsvbv_MlLJ2H69OUeyhvTh3K2J9u5EARjDpA3gwoSo6F6qFa7ygy4';
+const b64ToArr = s => { const p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return new Uint8Array([...b].map(c=>c.charCodeAt(0))); };
+async function setupBell(){
+  const btn = $('#bell'); if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  btn.hidden = false;
+  const reg = await navigator.serviceWorker.register('/daily/sw.js');
+  const existing = await reg.pushManager.getSubscription();
+  btn.textContent = existing ? '🔔 الإشعارات مُفعّلة' : '🔔 تفعيل إشعارات الجوال';
+  btn.onclick = async () => {
+    const cur = await reg.pushManager.getSubscription();
+    if(cur){ toast('الإشعارات مفعّلة بالفعل على هذا الجهاز'); return; }
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted') return toast('لم يتم السماح بالإشعارات');
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToArr(VAPID_PUB) });
+    const j = sub.toJSON();
+    const { data: { user } } = await sb.auth.getUser();
+    const { error } = await sb.from('itqan_daily_push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+    if(error) return toast('تعذّر تفعيل الإشعارات');
+    btn.textContent = '🔔 الإشعارات مُفعّلة'; toast('تم تفعيل إشعارات الجوال على هذا الجهاز');
+  };
+}
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const fmtD = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday:'short', day:'numeric', month:'short' }) : 'بلا موعد';
@@ -105,6 +126,7 @@ async function start(){
   $('#out').hidden = false;
   if(!lbl){ app.innerHTML = `<div class="auth"><h3>هذه اللوحة خاصة</h3><p>حسابك (${esc(session.user.email)}) ليس له صلاحية على المتابعة اليومية.</p><button class="btn o" id="sw">الدخول بحساب آخر</button></div>`; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
   ME = lbl; $('#who').textContent = 'مرحباً ' + ME; $('#logln').hidden = false;
+  setupBell();
   await load();
 }
 async function log(action, details){ try{ await sb.from('itqan_daily_audit').insert({ actor: ME, action, details: details || null }); }catch(e){} }
