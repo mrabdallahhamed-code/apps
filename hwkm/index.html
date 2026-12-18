@@ -390,6 +390,8 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .hw-h p{margin:4px 0 12px;color:var(--mu);font-size:13px}.hw-sub{margin:14px 2px 8px;font-size:14px;font-weight:600;color:#33454a}.hw-sub span{color:var(--mu);font-weight:400;margin-inline-start:4px}
 .tbl.hw .th,.tbl.hw .tr{grid-template-columns:minmax(0,1.5fr) 140px 130px 100px 110px 120px}
 @media(max-width:700px){.hw-tabs{grid-template-columns:1fr}}
+
+.ov-st.soon{background:#e6f0f3;color:#1d5c6c}
 </style>
 </head>
 <body>
@@ -614,8 +616,9 @@ async function over() {
   const ls = L || [], ps = P || [], t = today();
   const AUTO = await autoLeads(ls.map(x => x));
   const openL = l => !['عميل فعّال','غير مهتم'].includes(l.stage), openP = p => !['اتفاقية موقعة','متوقفة'].includes(p.stage);
-  const due = ls.filter(l => l.next_date && l.next_date <= t && openL(l)).map(l => ({ ...l, what: 'عميل' }))
-    .concat(ps.filter(p => p.next_date && p.next_date <= t && openP(p)).map(p => ({ ...p, name: p.company, what: 'شراكة' })))
+  const lim = plusDays(t, 14);
+  const due = ls.filter(l => l.next_date && l.next_date <= lim && openL(l)).map(l => ({ ...l, what: 'عميل' }))
+    .concat(ps.filter(p => p.next_date && p.next_date <= lim && openP(p)).map(p => ({ ...p, name: p.company, what: 'شراكة' })))
     .sort((a, b) => a.next_date.localeCompare(b.next_date));
   const fresh = AUTO.filter(a => a.created_at && (Date.now() - new Date(a.created_at)) < 7 * 864e5);
   // المنصات: صف لكل منصة
@@ -631,15 +634,15 @@ async function over() {
   app.innerHTML = `
   <div class="ov-two">
   <section class="ov-panel">
-    <div class="ov-ph"><h2>متابعات مستحقة</h2><span class="cnt">${num(due.length)}</span></div>
-    ${due.length ? `<div class="ov-rows">${due.slice(0, 6).map(d => `<div class="ov-r">
+    <div class="ov-ph"><h2>المتابعات</h2><span class="cnt">${num(due.length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">المتأخرة واليوم والأسبوعين القادمين</small></div>
+    ${due.length ? `<div class="ov-rows">${due.slice(0, 8).map(d => `<div class="ov-r">
         <div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
         <div class="ov-m"><b>${esc(d.name)}</b><small>${esc(d.next_step || '—')}</small></div>
         <span class="ov-pl">${esc(d.platform || '')}</span>
-        <span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? '! متأخرة · ' + esc(fmtD(d.next_date)) : '● اليوم'}</span>
+        <span class="ov-st ${fuSt(d.next_date, t)[0]}">${esc(fuSt(d.next_date, t)[1])}</span>
         ${d.phone ? `<a class="ov-wa" href="${wa(d.phone)}" target="_blank" rel="noopener" title="واتساب">واتساب</a>` : '<span></span>'}</div>`).join('')}</div>
-      ${due.length > 6 ? `<button class="ov-more" onclick="TAB='leads';show()">عرض الكل</button>` : ''}`
-    : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
+      ${due.length > 8 ? `<button class="ov-more" onclick="TAB='leads';show()">عرض الكل</button>` : ''}`
+    : '<p class="ov-empty">لا توجد متابعات خلال الأسبوعين القادمين</p>'}
   </section>
   <section class="ov-panel">
     <div class="ov-ph"><h2>تسجيلات آخر 7 أيام</h2><span class="cnt">${num(fresh.length)}</span>${fresh.length ? `<a class="ov-link" href="#" onclick="TAB='leads';show();return false">متابعة</a>` : ''}</div>
@@ -670,6 +673,8 @@ async function over() {
 }
 
 
+const plusDays = (d, n) => new Date(new Date(d).getTime() + n * 864e5).toISOString().slice(0, 10);
+const fuSt = (d, t) => d < t ? ['late', 'متأخرة · ' + fmtD(d)] : d === t ? ['now', 'اليوم'] : ['soon', fmtD(d)];
 const fmtReg = d => new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtD = d => { if (!d) return ''; const t = today(); if (d === t) return 'اليوم';
   const dd = Math.round((new Date(d) - new Date(t)) / 864e5); if (dd === 1) return 'غداً'; if (dd === -1) return 'أمس';
@@ -933,20 +938,20 @@ async function hwOver() {
   const HF = await hwkmFeed(), t = today();
   const AUTO = (await autoLeads(ls, 'wait')).filter(a => a.platform === 'حوكم');
   const openL = l => !['عميل فعّال','غير مهتم'].includes(l.stage);
-  const due = ls.filter(l => l.next_date && l.next_date <= t && openL(l)).sort((a, b) => a.next_date.localeCompare(b.next_date));
+  const due = ls.filter(l => l.next_date && l.next_date <= plusDays(t, 14) && openL(l)).sort((a, b) => a.next_date.localeCompare(b.next_date));
   const fresh = AUTO.filter(a => a.created_at && (Date.now() - new Date(a.created_at)) < 7 * 864e5);
   const ms = (HF && HF.metrics) || [];
   app.innerHTML = `
   <div class="ov-kpis">
     <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} مسجّلون لم تبدأ متابعتهم</span></div>
-    <div><small>متابعات مستحقة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة</span></div>
+    <div><small>المتابعات القادمة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة · ${num(due.filter(d => d.next_date === t).length)} اليوم</span></div>
     <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">ضمن المتابعة</span></div>
     <div><small>تسجيلات آخر 7 أيام</small><b>${num(fresh.length)}</b><span class="muted">من منصة حوكم</span></div>
   </div>
   <div class="ov-two">
-  <section class="ov-panel"><div class="ov-ph"><h2>متابعات مستحقة</h2><span class="cnt">${num(due.length)}</span></div>
+  <section class="ov-panel"><div class="ov-ph"><h2>المتابعات</h2><span class="cnt">${num(due.length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">المتأخرة واليوم والأسبوعين القادمين</small></div>
     ${due.length ? due.slice(0, 8).map(d => `<div class="ov-r ov-r2" role="button" tabindex="0" data-lid="${d.id}"><div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
-      <div class="ov-m"><b>${esc(d.org || d.name)}</b><small>${esc(d.next_step || '—')}</small></div><span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? 'متأخرة · ' + esc(fmtD(d.next_date)) : 'اليوم'}</span></div>`).join('') : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
+      <div class="ov-m"><b>${esc(d.org || d.name)}</b><small>${esc(d.next_step || '—')}</small></div><span class="ov-st ${fuSt(d.next_date, t)[0]}">${esc(fuSt(d.next_date, t)[1])}</span></div>`).join('') : '<p class="ov-empty">لا توجد متابعات خلال الأسبوعين القادمين</p>'}
   </section>
   <section class="ov-panel"><div class="ov-ph"><h2>التسجيلات الجديدة في حوكم</h2><span class="cnt">${num(fresh.length)}</span><a class="ov-link" href="#" id="gol">كل العملاء</a></div>
     ${fresh.length ? fresh.slice(0, 8).map(f => `<div class="ov-r ov-r2"><div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div><div class="ov-m"><b>${esc(f.org || f.name)}</b><small>${esc(regCat(f.next_step)[0])}</small></div><span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('') : '<p class="ov-empty">لا توجد تسجيلات جديدة</p>'}
