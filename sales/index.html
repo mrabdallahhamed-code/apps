@@ -367,12 +367,18 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .cf-tl .tl-i{border-inline-start:0;border-bottom:1px solid #f1f3f3;padding:14px 20px}.cf-tl .tl-i:last-child{border-bottom:0}
 .cf-form{position:sticky;top:76px}.cf-form form{padding:4px 20px 12px}
 @media(max-width:1000px){.cf{grid-template-columns:1fr}.cf-form{position:static}.cf-d{grid-template-columns:1fr}}
+
+.au-r{display:grid;grid-template-columns:70px 34px minmax(0,1fr);gap:12px;align-items:start;padding:12px 18px}.au-r+.au-r{border-top:1px solid #eef1f1}
+.au-t{color:var(--mu);font-size:12.5px;padding-top:8px;font-variant-numeric:tabular-nums}.au-r .lr-av{width:34px;height:34px;font-size:13px}
+.au-m{min-width:0;padding-top:4px}.au-m b{font-size:14px;font-weight:600}.au-m small{display:block;color:#4f5e62;font-size:13px;margin-top:4px;line-height:1.7;word-break:break-word}
+.au-tg{font-size:13.5px;color:var(--ink);font-weight:500}
+@media(max-width:700px){.au-r{grid-template-columns:52px minmax(0,1fr)}.au-r .lr-av{display:none}}
 </style>
 </head>
 <body>
 <aside id="side">
   <div class="brand"><span class="mark">إت</span><div><b>المبيعات والشراكات</b><small>إتقان</small></div></div>
-  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="team" hidden><i>◉</i>الفريق</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
+  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="team" hidden><i>◉</i>الفريق</button><button data-t="audit" hidden><i>≡</i>سجل النشاط</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
   <div class="side-f"><a id="swb" class="sw-board" hidden></a><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
 </aside>
 <div id="page"><div class="ph" id="ph" hidden><button id="mnu" aria-label="فتح القائمة" aria-expanded="false">☰</button><div><h1 id="pht">نظرة عامة</h1><p id="phs"></p></div><button id="hadd" hidden>+ عميل جديد</button></div>
@@ -512,7 +518,8 @@ async function start() {
   if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك (' + esc(session.user.email || '') + ') لا يملك صلاحية الدخول إليها.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="sw">الدخول بحساب آخر</button><a class="btn o" href="https://apps.itqanbs.sa/">الرجوع لبوابة إتقان</a></div></div>'; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
   if (BOARD === 'itqan') ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); else ['leads', 'hid'].forEach(k => get(k));
   hwkmFeed();
-  if (OWNER) $('#tabs [data-t="team"]').hidden = false;
+  if (OWNER) { $('#tabs [data-t="team"]').hidden = false; $('#tabs [data-t="audit"]').hidden = false; }
+  sb.rpc('itqan_sales_log_login', { p_board: BOARD }).then(() => {}, () => {});
   if (BOARD === 'hwkm') { $('#tabs [data-t="partners"]').hidden = true; $('#tabs [data-t="leads"]').innerHTML = '<i>◍</i>العملاء المحتملون'; const d = document.querySelector('#tabs a[href="/daily/"]'); if (d) d.hidden = true; }
   if (ME.scope === 'all') { const a = $('#swb'); a.hidden = false; a.href = BOARD === 'hwkm' ? '/sales/' : '/hwkm/'; a.textContent = BOARD === 'hwkm' ? '↔ لوحة إتقان' : '↔ لوحة حوكم'; }
   $('#tabs').hidden = false; $('#hadd').hidden = false; $('#ph').hidden = false; document.body.classList.add('in'); show();
@@ -576,11 +583,11 @@ function login(mode) {
 }
 function show() {
   const H = BOARD === 'hwkm';
-  const PT = { over: ['نظرة عامة', H ? 'المتابعات المستحقة ومؤشرات منصة حوكم' : 'المتابعات المستحقة ومؤشرات المنصات'], leads: ['العملاء المحتملون', H ? 'المسجّلون في حوكم والعملاء المضافون يدوياً' : 'المسجّلون في منصات إتقان والعملاء المضافون يدوياً'], partners: ['الشراكات', 'الجهات الشريكة ومراحل التعاون معها'], team: ['فريق المبيعات', 'أعضاء الفريق وصلاحياتهم وسجل نشاطهم'] }[TAB];
-  $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = TAB === 'team';
+  const PT = { over: ['نظرة عامة', H ? 'المتابعات المستحقة ومؤشرات منصة حوكم' : 'المتابعات المستحقة ومؤشرات المنصات'], leads: ['العملاء المحتملون', H ? 'المسجّلون في حوكم والعملاء المضافون يدوياً' : 'المسجّلون في منصات إتقان والعملاء المضافون يدوياً'], partners: ['الشراكات', 'الجهات الشريكة ومراحل التعاون معها'], team: ['فريق المبيعات', 'أعضاء الفريق وصلاحياتهم وسجل نشاطهم'], audit: ['سجل النشاط', 'كل ما قام به أعضاء الفريق في اللوحة: الدخول، وإضافة العملاء وتحديث بياناتهم، وتسجيلات التواصل'] }[TAB];
+  $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = TAB === 'team' || TAB === 'audit';
   document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   if (H && TAB === 'over') return hwOver(); if (H && TAB === 'leads') return leads('حوكم');
-  ({ over, leads, partners, team })[TAB](); }
+  ({ over, leads, partners, team, audit })[TAB](); }
 
 async function over() {
   app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
@@ -891,6 +898,41 @@ async function hwOver() {
   document.querySelectorAll('[data-lid]').forEach(el => el.onclick = () => logModal('lead', ls.find(l => l.id == el.dataset.lid)));
   document.querySelectorAll('.ov-r2:not([data-lid])').forEach(el => el.onclick = () => { TAB = 'leads'; show(); });
   $('#gol').onclick = e => { e.preventDefault(); TAB = 'leads'; show(); };
+}
+
+// ===== سجل النشاط (للمالك) =====
+let AF = { who: '', act: '', from: '', to: '', q: '', lim: 300 };
+const ACT_CLS = { 'دخول اللوحة': 'b-new', 'إضافة عميل': 'b-reg', 'تحديث بيانات عميل': 'b-con', 'تسجيل تواصل': 'b-int', 'إضافة ملاحظة': 'b-int', 'حذف عميل': 'b-off', 'استبعاد من اللوحة': 'b-off' };
+async function audit() {
+  app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
+  let q = sb.from('itqan_sales_audit').select('*').in('board', [BOARD, 'all']).order('at', { ascending: false }).limit(AF.lim);
+  if (AF.who) q = q.eq('actor', AF.who); if (AF.act) q = q.eq('action', AF.act);
+  if (AF.from) q = q.gte('at', new Date(AF.from + 'T00:00:00+03:00').toISOString());
+  if (AF.to) q = q.lte('at', new Date(AF.to + 'T23:59:59+03:00').toISOString());
+  if (AF.q) q = q.ilike('target', '%' + AF.q.replace(/[%_]/g, '') + '%');
+  const { data, error } = await q;
+  if (error) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل سجل النشاط</b></div>'; return; }
+  const who = [...new Set(TEAM.map(m => m.label))], acts = Object.keys(ACT_CLS).concat(['إضافة شراكة','تحديث بيانات شراكة','إضافة عضو للفريق','دعوة عضو جديد','إيقاف عضو','تغيير نطاق عضو']);
+  const day = d => new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const tm = d => new Date(d).toLocaleTimeString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
+  const groups = (data || []).reduce((m, r) => { const k = day(r.at); (m[k] ||= []).push(r); return m; }, {});
+  app.innerHTML = `<div class="lbar"><div class="srch"><input id="aq" type="search" placeholder="ابحث باسم العميل أو الجهة" value="${esc(AF.q)}"></div>
+      <select id="aw"><option value="">كل الأعضاء</option>${opts(who, AF.who)}</select>
+      <select id="aa"><option value="">كل الإجراءات</option>${opts(acts, AF.act)}</select>
+      <input id="af" type="date" value="${esc(AF.from)}" title="من تاريخ" style="width:auto"><input id="at" type="date" value="${esc(AF.to)}" title="إلى تاريخ" style="width:auto"></div>
+    ${fbar([AF.who && 'العضو: ' + AF.who, AF.act && 'الإجراء: ' + AF.act, AF.from && 'من: ' + AF.from, AF.to && 'إلى: ' + AF.to, AF.q && 'بحث: ' + AF.q].filter(Boolean), 'aclr')}
+    ${Object.keys(groups).length ? Object.entries(groups).map(([d, rows]) => `<section class="grp"><div class="grp-h"><h3>${esc(d)} <span>${num(rows.length)}</span></h3></div>
+      <div class="llist">${rows.map(r => `<div class="au-r"><span class="au-t">${esc(tm(r.at))}</span><div class="lr-av">${esc((r.actor || '؟').charAt(0))}</div>
+        <div class="au-m"><div><b>${esc(r.actor || '')}</b> <span class="bdg ${ACT_CLS[r.action] || 'b-new'}">${esc(r.action)}</span>${r.target ? ` <span class="au-tg">${esc(r.target)}</span>` : ''}</div>
+        ${r.details ? `<small>${esc(r.details)}</small>` : ''}</div></div>`).join('')}</div></section>`).join('')
+      : '<div class="empty-st"><b>لا يوجد نشاط مطابق</b><p>عدّل معايير البحث أو امسح الفلاتر.</p></div>'}
+    ${(data || []).length >= AF.lim ? '<div style="text-align:center"><button class="btn o" id="amore">عرض المزيد</button></div>' : ''}`;
+  const set = (k, v) => { AF[k] = v; AF.lim = 300; audit(); };
+  $('#aw').onchange = e => set('who', e.target.value); $('#aa').onchange = e => set('act', e.target.value);
+  $('#af').onchange = e => set('from', e.target.value); $('#at').onchange = e => set('to', e.target.value);
+  $('#aq').onchange = e => set('q', e.target.value.trim());
+  if ($('#aclr')) $('#aclr').onclick = () => { AF = { who: '', act: '', from: '', to: '', q: '', lim: 300 }; audit(); };
+  if ($('#amore')) $('#amore').onclick = () => { AF.lim += 300; audit(); };
 }
 
 // ===== فريق المبيعات (للمالك) =====
