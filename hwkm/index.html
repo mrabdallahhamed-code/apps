@@ -356,6 +356,17 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .tm-r.off{opacity:.6}.tm-r b{display:block;font-size:14.5px}.tm-r small{display:block;color:var(--mu);font-size:12.5px}
 .tm-a{display:flex;gap:6px;align-items:center}.tm-a select{width:auto;padding:6px 8px;font-size:13px}
 .sw-board{color:#cfe0e3;text-decoration:none;font-size:13px;border:1px solid #ffffff33;border-radius:8px;padding:5px 10px;white-space:nowrap}.sw-board:hover{color:#fff;border-color:#fff}
+
+/* ملف العميل كصفحة كاملة */
+.cf-top{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.cf-top a.btn{text-decoration:none}
+.cf{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.cf-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cf-card{padding:16px 0 8px}.cf-card .ov-ph{gap:10px}
+.cf-d{margin:0;padding:6px 20px;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.cf-r{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #f1f3f3}.cf-r dt{color:var(--mu);font-size:13px}.cf-r dd{margin:0;font-size:14px}
+.cf-tl .tl-i{border-inline-start:0;border-bottom:1px solid #f1f3f3;padding:14px 20px}.cf-tl .tl-i:last-child{border-bottom:0}
+.cf-form{position:sticky;top:76px}.cf-form form{padding:4px 20px 12px}
+@media(max-width:1000px){.cf{grid-template-columns:1fr}.cf-form{position:static}.cf-d{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -797,33 +808,47 @@ function tlItem(h) {
 }
 async function logModal(k, rec) {
   const isL = k === 'lead', ST = isL ? STAGES : PSTAGES;
+  $('#modal').classList.remove('on');
   const { data: H } = await sb.from('itqan_followups').select('*').eq(k + '_id', rec.id).order('contact_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
-  $('#mbox').innerHTML = `<div class="pv-h"><div><h3>${esc(isL ? rec.name : rec.company)}</h3><div class="muted">${esc([isL ? rec.platform : rec.kind, isL ? rec.org : rec.contact].filter(Boolean).join(' · '))}</div></div><button class="pv-x" id="pvx" aria-label="إغلاق">✕</button></div>
-    <dl class="pv-d"><dt>المرحلة</dt><dd><span class="pill">${esc(rec.stage)}</span></dd><dt>آخر تواصل</dt><dd>${lastC(rec.last_contact)}</dd>
-      ${rec.phone ? `<dt>الجوال</dt><dd><a href="${waUrl(rec.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(rec.phone)}</a> <small class="muted">(واتساب)</small></dd>` : ''}${rec.email ? `<dt>الإيميل</dt><dd><a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a></dd>` : ''}
-      ${rec.owner ? `<dt>المسؤول</dt><dd>${esc(rec.owner)}</dd>` : ''}${isL && rec.source ? `<dt>كيف تواصل</dt><dd>${esc(rec.source)}</dd>` : ''}${isL && rec.value ? `<dt>القيمة المتوقعة</dt><dd>${num(rec.value)} ر.س</dd>` : ''}${!isL && rec.platform ? `<dt>المنصة</dt><dd>${esc(rec.platform)}</dd>` : ''}
-      ${rec.notes ? `<dt>ملاحظات</dt><dd style="white-space:pre-line">${esc(rec.notes)}</dd>` : ''}</dl>
-    <div class="pv-btns"><button class="btn o s" id="pved">تعديل البيانات</button></div>
-    <h4 class="pv-t">تسجيل تواصل</h4>
-    <form id="lgf">
-      <label>طريقة التواصل</label><div class="seg2">${CHANNELS.map((c, i) => `<label><input type="radio" name="channel" value="${esc(c)}" ${i === 0 ? 'checked' : ''}>${esc(c)}</label>`).join('')}<label><input type="radio" name="channel" value="">ملاحظة داخلية (بدون تواصل)</label></div>
-      <div class="g3"><div><label>وقت التواصل</label><input type="datetime-local" name="contact_at" value="${nowLocal()}" max="${nowLocal()}"></div>
-        <div><label>من بادر</label><select name="direction"><option>نحن تواصلنا</option><option>العميل تواصل</option></select></div>
-        <div id="durw"><label>مدة المكالمة (دقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
-      <label>ماذا دار في التواصل؟ (اكتب التفاصيل كاملة: ما قاله العميل، أسئلته، اعتراضاته، ما اتفقتم عليه)</label>
-      <textarea name="body" rows="4" required minlength="3" placeholder="مثال: اتصلت به الساعة 11، مدير مالي في شركة مقاولات (40 موظف). يستخدم إكسل حالياً. سأل عن السعر وربط المنصة بنظامهم. وعدته بعرض مكتوب يوم الأحد."></textarea>
-      <div class="g2"><div><label>النتيجة</label><select name="outcome"><option value=""></option>${opts(OUTCOMES, '')}</select></div><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div>
-        <div><label>موعد المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div><div><label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}"></div></div>
-      <div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1"></span><button type="button" class="btn o" id="lgx">إغلاق</button><button class="btn">حفظ في السجل</button></div></form>
-    <h4 class="pv-t">سجل التواصل <small class="muted" style="font-weight:400">(${num((H || []).length)}) — لا يُعدَّل بعد حفظه</small></h4>
-    <div class="tl" style="max-height:360px">${(H || []).length ? H.map(tlItem).join('') : '<p class="muted">لا يوجد تواصل مسجّل بعد.</p>'}</div>`;
-  $('#modal').classList.add('on');
-  const syncDur = () => { const c = ($('#lgf').channel.value || ''); $('#durw').style.visibility = /اتصال|اجتماع/.test(c) ? 'visible' : 'hidden'; };
-  document.querySelectorAll('#lgf input[name="channel"]').forEach(r => r.onchange = syncDur); syncDur();
-  $('#lgx').onclick = () => { $('#modal').classList.remove('on'); show(); };
-  $('#pvx').onclick = () => { $('#modal').classList.remove('on'); show(); };
+  const name = isL ? (rec.org || rec.name) : rec.company, person = isL ? (rec.org ? rec.name : '') : rec.contact;
+  $('#pht').textContent = name; $('#phs').textContent = [isL ? rec.platform : rec.kind, person].filter(Boolean).join(' · '); $('#hadd').hidden = true;
+  const row = (l, v) => v ? `<div class="cf-r"><dt>${l}</dt><dd>${v}</dd></div>` : '';
+  app.innerHTML = `
+  <div class="cf-top"><button class="btn o s" id="cfback">→ رجوع للقائمة</button><span style="flex:1"></span>
+    ${rec.phone ? `<a class="btn o s" href="${waUrl(rec.phone)}" target="_blank" rel="noopener">واتساب</a><a class="btn o s" href="tel:${esc(rec.phone)}">اتصال</a>` : ''}
+    <button class="btn o s" id="pved">تعديل البيانات</button></div>
+  <div class="cf">
+    <div class="cf-main">
+      <section class="ov-panel cf-card"><div class="ov-ph"><h2>بيانات ${isL ? 'العميل' : 'الشراكة'}</h2>${badge(rec.stage)}</div>
+        <dl class="cf-d">${row('الاسم', esc(isL ? rec.name : rec.contact || ''))}${row(isL ? 'الجهة' : 'الشركة', esc(isL ? rec.org || '' : rec.company))}
+          ${row('الجوال', rec.phone ? `<span dir="ltr">${esc(rec.phone)}</span>` : '')}${row('الإيميل', rec.email ? `<a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a>` : '')}
+          ${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
+          ${row('المتابعة القادمة', rec.next_date ? esc(fmtD(rec.next_date)) + (rec.next_step ? ' — ' + esc(rec.next_step) : '') : '')}
+          ${isL ? row('كيف وصلنا', esc(rec.source || '')) + row('القيمة المتوقعة', rec.value ? num(rec.value) + ' ر.س' : '') : row('المنصة', esc(rec.platform || ''))}
+          ${row('ملاحظات', rec.notes ? `<span style="white-space:pre-line">${esc(rec.notes)}</span>` : '')}</dl></section>
+      <section class="ov-panel cf-card"><div class="ov-ph"><h2>سجل التواصل</h2><span class="cnt">${num((H || []).length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">التسجيلات محفوظة ولا تُعدَّل</small></div>
+        <div class="cf-tl">${(H || []).length ? H.map(tlItem).join('') : '<p class="ov-empty">لا يوجد تواصل مسجّل بعد. سجّل أول تواصل من النموذج.</p>'}</div></section>
+    </div>
+    <aside class="ov-panel cf-card cf-form"><div class="ov-ph"><h2>تسجيل تواصل جديد</h2></div>
+      <form id="lgf">
+        <div class="g2"><div><label>طريقة التواصل</label><select name="channel">${opts(CHANNELS, 'اتصال')}<option value="">ملاحظة داخلية (بدون تواصل)</option></select></div>
+          <div><label>من بادر</label><select name="direction"><option>نحن تواصلنا</option><option>العميل تواصل</option></select></div>
+          <div><label>وقت التواصل</label><input type="datetime-local" name="contact_at" value="${nowLocal()}" max="${nowLocal()}"></div>
+          <div id="durw"><label>مدة المكالمة (دقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
+        <label>ماذا دار في التواصل؟</label>
+        <textarea name="body" rows="6" required minlength="3" placeholder="ما قاله العميل، أسئلته واعتراضاته، وما اتفقتم عليه"></textarea>
+        <label>النتيجة</label><select name="outcome"><option value=""></option>${opts(OUTCOMES, '')}</select>
+        <div class="g2"><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div><div><label>موعد المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div></div>
+        <label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}">
+        <button class="btn" style="width:100%;margin-top:14px">حفظ في السجل</button></form>
+    </aside>
+  </div>`;
+  window.scrollTo(0, 0);
+  const f0 = $('#lgf'); const syncDur = () => { const c = f0.channel.value; $('#durw').style.visibility = /اتصال|اجتماع/.test(c) ? 'visible' : 'hidden'; f0.direction.disabled = !c; f0.contact_at.disabled = !c; };
+  f0.channel.onchange = syncDur; syncDur();
+  $('#cfback').onclick = () => show();
   $('#pved').onclick = () => isL ? edit(rec, '') : editP(rec);
-  $('#lgf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.submitter; btn.disabled = true;
+  f0.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.submitter; btn.disabled = true;
     const contacted = !!f.channel;
     const at = f.contact_at ? new Date(f.contact_at + ':00+03:00').toISOString() : null;
     const ins = await sb.from('itqan_followups').insert({ [k + '_id']: rec.id, body: f.body.trim(), contacted, channel: f.channel || null,
