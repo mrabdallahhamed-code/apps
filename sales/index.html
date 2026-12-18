@@ -392,6 +392,9 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 @media(max-width:700px){.hw-tabs{grid-template-columns:1fr}}
 
 .ov-st.soon{background:#e6f0f3;color:#1d5c6c}
+
+.kpi-go{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px #10232a0a}.kpi-go:hover{border-color:var(--br)}
+.kpi-go small{color:var(--mu);font-size:13px;font-weight:500}.kpi-go b{display:block;font-size:28px;font-weight:700;margin:4px 0 2px}.kpi-go span{font-size:12px;color:var(--mu)}.kpi-go em{display:block;font-style:normal;font-size:12.5px;font-weight:600;color:var(--br);margin-top:8px}
 </style>
 </head>
 <body>
@@ -726,7 +729,8 @@ async function hwLeads() {
     const reg = /فشل/.test(st) ? 'تعثّر التسجيل' : /يؤكد/.test(st) ? 'لم يؤكد بريده' : /بلا شركة/.test(st) ? 'لم يُضف منشأة' : /في التجربة/.test(st) ? 'في الفترة التجريبية' : /انتهت التجربة/.test(st) ? 'انتهت التجربة' : /مشترك/.test(st) ? 'مشترك' : (org ? 'منشأة مسجّلة' : 'مضاف يدوياً');
     const contacted = !l.auto && (!!l.last_contact || l.stage !== 'جديد');
     return { l, cat, reg, org, contacted, late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) }; });
-  const vis = all.filter(x => (!HQ.s || x.l.stage === HQ.s) && (!HQ.q || [x.l.name, x.org, x.l.phone, x.l.email].join(' ').includes(HQ.q)));
+  const lim14 = plusDays(t, 14);
+  const vis = all.filter(x => (!HQ.fu || (!x.l.auto && x.l.next_date && x.l.next_date <= lim14 && !['عميل فعّال','غير مهتم'].includes(x.l.stage))) && (!HQ.s || x.l.stage === HQ.s) && (!HQ.q || [x.l.name, x.org, x.l.phone, x.l.email].join(' ').includes(HQ.q)));
   const cnt = { all: all.length }; STAGES.forEach(x => cnt[x] = all.filter(r => r.l.stage === x).length);
   const ord = (a, b) => (b.late - a.late) || String(a.l.next_date || '9').localeCompare(String(b.l.next_date || '9'));
   const table = (rows, mode) => `<div class="tbl hw"><div class="th"><span>${mode === 'ind' ? 'الاسم' : 'المنشأة'}</span><span>حالة التسجيل</span><span>المرحلة</span><span>آخر تواصل</span><span>المتابعة القادمة</span><span></span></div>
@@ -739,18 +743,18 @@ async function hwLeads() {
       : rows.length ? table(rows, mode) : '<p class="ov-empty">لا يوجد</p>'}</section>`;
   const ind = vis.filter(x => x.cat === 'ind'), co = vis.filter(x => x.cat === 'co'), tr = vis.filter(x => x.cat === 'trial');
   app.innerHTML = `<div class="lbar"><div class="srch"><input id="hq" type="search" placeholder="ابحث بالاسم أو المنشأة أو الجوال أو البريد" value="${esc(HQ.q)}"></div>${chips(STAGES, cnt, HQ.s, 'hstg')}${OWNER ? '<button class="btn o s" id="hidden">المستبعدون</button>' : ''}</div>
-    ${fbar([HQ.s && 'المرحلة: ' + HQ.s, HQ.q && 'بحث: ' + HQ.q].filter(Boolean), 'hclr')}
-    <div class="hw-tabs">${[['ind','أفراد مسجّلون',ind],['co','منشآت مسجّلة',co],['trial','منشآت في الفترة التجريبية',tr]].map(([k, n, r]) => `<a href="#hw-${k}"><small>${n}</small><b>${num(r.length)}</b></a>`).join('')}</div>
+    ${fbar([HQ.fu && 'المتابعات القادمة (المتأخرة واليوم والأسبوعين القادمين)', HQ.s && 'المرحلة: ' + HQ.s, HQ.q && 'بحث: ' + HQ.q].filter(Boolean), 'hclr')}
+    ${HQ.fu ? `<section class="hw-sec"><div class="hw-h"><h3>المتابعات القادمة <span class="cnt">${num(vis.length)}</span></h3><p>مرتبة حسب الموعد، والمتأخرة أولاً</p></div>${vis.length ? table(vis.slice().sort((a, b) => a.l.next_date.localeCompare(b.l.next_date)), 'co') : '<p class="ov-empty">لا توجد متابعات خلال الأسبوعين القادمين</p>'}</section>` : `<div class="hw-tabs">${[['ind','أفراد مسجّلون',ind],['co','منشآت مسجّلة',co],['trial','منشآت في الفترة التجريبية',tr]].map(([k, n, r]) => `<a href="#hw-${k}"><small>${n}</small><b>${num(r.length)}</b></a>`).join('')}</div>
     <div id="hw-ind">${sec('أفراد مسجّلون', 'سجّلوا في المنصة ولم يُضيفوا منشأة، أو لم يؤكدوا بريدهم، أو تعثّر تسجيلهم', ind, 'ind',
       [{ t: 'لم يُتواصل معهم', rows: ind.filter(x => !x.contacted) }, { t: 'أفراد محتملون (تم التواصل معهم)', rows: ind.filter(x => x.contacted) }])}</div>
     <div id="hw-co">${sec('منشآت مسجّلة', 'منشآت أُضيفت إلى المنصة، ومنها ما انتهت تجربته أو اشترك', co, 'co')}</div>
-    <div id="hw-trial">${sec('منشآت في الفترة التجريبية', 'منشآت تستخدم المنصة حالياً ضمن الفترة التجريبية', tr, 'co')}</div>`;
+    <div id="hw-trial">${sec('منشآت في الفترة التجريبية', 'منشآت تستخدم المنصة حالياً ضمن الفترة التجريبية', tr, 'co')}</div>`}`;
   document.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const x = all[+b.dataset.hw];
     if (x.l.auto) { const a = { ...x.l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; if (!a.org && x.org) a.org = x.org; return profileView('lead', a, true, []); }
     logModal('lead', x.l); });
   $('#hstg').onchange = e => { HQ.s = e.target.value; hwLeads(); };
   $('#hq').onchange = e => { HQ.q = e.target.value.trim(); hwLeads(); };
-  if ($('#hclr')) $('#hclr').onclick = () => { HQ = { q: '', s: '' }; hwLeads(); };
+  if ($('#hclr')) $('#hclr').onclick = () => { HQ = { q: '', s: '', fu: false }; hwLeads(); };
   if ($('#hidden')) $('#hidden').onclick = hiddenList;
 }
 async function leads(fixed) {
@@ -944,23 +948,18 @@ async function hwOver() {
   app.innerHTML = `
   <div class="ov-kpis">
     <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} مسجّلون لم تبدأ متابعتهم</span></div>
-    <div><small>المتابعات القادمة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة · ${num(due.filter(d => d.next_date === t).length)} اليوم</span></div>
+    <a class="kpi-go" href="#" id="gofu"><small>المتابعات القادمة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة · ${num(due.filter(d => d.next_date === t).length)} اليوم</span><em>عرض المتابعات ←</em></a>
     <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">ضمن المتابعة</span></div>
     <div><small>تسجيلات آخر 7 أيام</small><b>${num(fresh.length)}</b><span class="muted">من منصة حوكم</span></div>
   </div>
-  <div class="ov-two">
-  <section class="ov-panel"><div class="ov-ph"><h2>المتابعات</h2><span class="cnt">${num(due.length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">المتأخرة واليوم والأسبوعين القادمين</small></div>
-    ${due.length ? due.slice(0, 8).map(d => `<div class="ov-r ov-r2" role="button" tabindex="0" data-lid="${d.id}"><div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
-      <div class="ov-m"><b>${esc(d.org || d.name)}</b><small>${esc(d.next_step || '—')}</small></div><span class="ov-st ${fuSt(d.next_date, t)[0]}">${esc(fuSt(d.next_date, t)[1])}</span></div>`).join('') : '<p class="ov-empty">لا توجد متابعات خلال الأسبوعين القادمين</p>'}
-  </section>
   <section class="ov-panel"><div class="ov-ph"><h2>التسجيلات الجديدة في حوكم</h2><span class="cnt">${num(fresh.length)}</span><a class="ov-link" href="#" id="gol">كل العملاء</a></div>
     ${fresh.length ? fresh.slice(0, 8).map(f => `<div class="ov-r ov-r2"><div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div><div class="ov-m"><b>${esc(f.org || f.name)}</b><small>${esc(regCat(f.next_step)[0])}</small></div><span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('') : '<p class="ov-empty">لا توجد تسجيلات جديدة</p>'}
-  </section></div>
-  <section class="ov-plat"><div class="ov-head"><h2>مؤشرات منصة حوكم</h2></div>
+  </section>
+  <section class="ov-plat" style="margin-top:16px"><div class="ov-head"><h2>مؤشرات منصة حوكم</h2></div>
     ${ms.length ? `<div class="ov-mgrid" style="padding:14px 20px">${ms.map(m => `<div><small>${esc(m.l)}</small><b>${num(m.t)}</b>${m.n ? `<span class="up" dir="ltr">+${num(m.n)}</span>` : ''}</div>`).join('')}</div>` : `<p class="ov-empty">${HF && HF.error ? 'تعذر جلب أرقام حوكم الآن.' : 'لا توجد أرقام.'}</p>`}
   </section>`;
-  document.querySelectorAll('[data-lid]').forEach(el => el.onclick = () => logModal('lead', ls.find(l => l.id == el.dataset.lid)));
-  document.querySelectorAll('.ov-r2:not([data-lid])').forEach(el => el.onclick = () => { TAB = 'leads'; show(); });
+  $('#gofu').onclick = e => { e.preventDefault(); HQ = { q: '', s: '', fu: true }; TAB = 'leads'; show(); };
+  document.querySelectorAll('.ov-r2').forEach(el => el.onclick = () => { TAB = 'leads'; show(); });
   $('#gol').onclick = e => { e.preventDefault(); TAB = 'leads'; show(); };
 }
 
@@ -1078,7 +1077,7 @@ function edit(l, fixed) {
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
 $('#rf').onclick = () => { Object.keys(C).forEach(k => delete C[k]); FEED = null; try { sessionStorage.removeItem('itq_hw'); } catch (e) {} toast('جارٍ التحديث…'); show(); };
-document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (BOARD !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
+document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; HQ.fu = false; if (BOARD !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
 $('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, BOARD === 'hwkm' ? 'حوكم' : '');
 $('#mnu').onclick = () => { const o = document.body.classList.toggle('nav-open'); $('#mnu').setAttribute('aria-expanded', o); };
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => document.body.classList.remove('nav-open')));
