@@ -843,7 +843,7 @@ async function logModal(k, rec) {
         <button class="btn" style="width:100%;margin-top:14px">حفظ في السجل</button></form>
     </aside>
   </div>`;
-  window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   const f0 = $('#lgf'); const syncDur = () => { const c = f0.channel.value; $('#durw').style.visibility = /اتصال|اجتماع/.test(c) ? 'visible' : 'hidden'; f0.direction.disabled = !c; f0.contact_at.disabled = !c; };
   f0.channel.onchange = syncDur; syncDur();
   $('#cfback').onclick = () => show();
