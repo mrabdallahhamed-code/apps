@@ -832,7 +832,7 @@ async function logModal(k, rec) {
     <aside class="ov-panel cf-card cf-form"><div class="ov-ph"><h2>تسجيل تواصل جديد</h2></div>
       <form id="lgf">
         <div class="g2"><div><label>طريقة التواصل</label><select name="channel">${opts(CHANNELS, 'اتصال')}<option value="">ملاحظة داخلية (بدون تواصل)</option></select></div>
-          <div><label>جهة المبادرة</label><select name="direction"><option>تواصل صادر منا</option><option>تواصل وارد من العميل</option></select></div>
+          <div><label>جهة المبادرة</label><select name="direction"><option value="صادر">صادر (منّا)</option><option value="وارد">وارد (من العميل)</option></select></div>
           <div><label>وقت التواصل</label><input type="datetime-local" name="contact_at" value="${nowLocal()}" max="${nowLocal()}"></div>
           <div id="durw"><label>مدة المكالمة (بالدقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
         <label>ملخص التواصل</label>
