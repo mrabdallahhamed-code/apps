@@ -343,13 +343,26 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .c-a{justify-self:end}
 .tr.is-late{box-shadow:inset -3px 0 0 #c6826f}
 @media(max-width:900px){.tbl .th{display:none}.tbl .tr,.tbl.au .tr{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.tbl .tr>span:not(.c-n):not(.c-a){grid-column:1}.c-a{grid-column:2;grid-row:1/4}}
+
+/* سجل التواصل والفريق */
+.tl-i{padding:8px 12px}.tl-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mu);margin-bottom:4px}
+.tl-meta b{color:var(--ink);font-size:12.5px}.tl-ch{background:#e6f0f3;color:var(--br);border-radius:6px;padding:1px 8px;font-weight:600}
+.tl-oc{background:#f3ecdc;color:#6e5418;border-radius:6px;padding:1px 8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:600px){.g3{grid-template-columns:1fr}}
+.seg2{display:flex;gap:6px;flex-wrap:wrap}.seg2 label{all:unset;cursor:pointer;border:1px solid var(--ln);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--mu)}
+.seg2 input{display:none}.seg2 label:has(input:checked){background:var(--br);border-color:var(--br);color:#fff}
+.team{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}@media(max-width:900px){.team{grid-template-columns:1fr}}
+.tm-r{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 18px}.tm-r+.tm-r{border-top:1px solid #eef1f1}
+.tm-r.off{opacity:.6}.tm-r b{display:block;font-size:14.5px}.tm-r small{display:block;color:var(--mu);font-size:12.5px}
+.tm-a{display:flex;gap:6px;align-items:center}.tm-a select{width:auto;padding:6px 8px;font-size:13px}
+.sw-board{color:#cfe0e3;text-decoration:none;font-size:13px;border:1px solid #ffffff33;border-radius:8px;padding:5px 10px;white-space:nowrap}.sw-board:hover{color:#fff;border-color:#fff}
 </style>
 </head>
 <body>
 <aside id="side">
   <div class="brand"><span class="mark">إت</span><div><b>المبيعات والشراكات</b><small>إتقان</small></div></div>
-  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="hwkm"><i>▣</i>حوكم</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
-  <div class="side-f"><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
+  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="team" hidden><i>◉</i>الفريق</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
+  <div class="side-f"><a id="swb" class="sw-board" hidden></a><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
 </aside>
 <div id="page"><div class="ph" id="ph" hidden><button id="mnu" aria-label="فتح القائمة" aria-expanded="false">☰</button><div><h1 id="pht">نظرة عامة</h1><p id="phs"></p></div><button id="hadd" hidden>+ عميل جديد</button></div>
 <main id="app"><p class="muted">جارٍ التحميل…</p></main></div>
@@ -415,6 +428,9 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 
 const sb = supabase.createClient('https://fpjaupjwikaaxehcqprk.supabase.co', 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT', { auth: { storage: window.itqanSSOStorage(localStorage) } });
 const $ = s => document.querySelector(s), app = $('#app');
+// لوحتان من نفس الملف: إتقان على /sales/ وحوكم على /hwkm/
+const BOARD = /^\/hwkm/.test(location.pathname) ? 'hwkm' : 'itqan';
+let ME = {}, TEAM = [];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const C = {};
@@ -436,6 +452,8 @@ const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
 const HWKM_FEED = 'https://omddnkofsdtwfjkxdktt.supabase.co/functions/v1/itqan-sales-feed';
 let FEED = null, OWNER = false, PV = 'list';
+const CHANNELS = ['اتصال','واتساب','إيميل','اجتماع حضوري','اجتماع مرئي','رسالة نصية','لينكدإن','أخرى'];
+const OUTCOMES = ['مهتم ويريد التفاصيل','طلب عرض سعر','طلب تجربة / عرض توضيحي','يحتاج وقتاً للتفكير','طلب التواصل لاحقاً','لم يرد','رقم خاطئ / غير متاح','غير مهتم','أصبح عميلاً','أخرى'];
 const keyOf = a => a.phone ? 'p:' + String(a.phone).replace(/\D/g, '').replace(/^(966|0)/, '') : (a.email ? 'e:' + a.email.toLowerCase() : null);
 let FEEDP = null;
 async function hwkmFeed(force) {
@@ -455,7 +473,7 @@ async function hwkmFeed(force) {
 async function autoLeads(manual, withHwkm) {
   // يُفحص التكرار داخل كل جهة على حدة: إتقان وحدها وحوكم وحدها، فالشخص المسجّل في الاثنين يظهر في الاثنين
   const [f, R, H] = await Promise.all([withHwkm === 'wait' ? hwkmFeed() : Promise.resolve(FEED || {}), get('reg'), get('hid')]);
-  const hw = (f.leads || []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : x.status === 'لم يؤكد بريده' ? 'سجّل ولم يؤكد بريده فلم يدخل المنصة: تواصل معه' : String(x.status || '').startsWith('فشل التسجيل') ? x.status + ' — تواصل معه وساعده يكمل' : 'شركته: ' + x.status, created_at: x.at }));
+  const hw = (['all','hwkm'].includes(ME.scope) ? (f.leads || []) : []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : x.status === 'لم يؤكد بريده' ? 'سجّل ولم يؤكد بريده فلم يدخل المنصة: تواصل معه' : String(x.status || '').startsWith('فشل التسجيل') ? x.status + ' — تواصل معه وساعده يكمل' : 'شركته: ' + x.status, created_at: x.at }));
   const it = (R || []).map(x => ({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
   const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
   const hidOf = hw => new Set((H || []).filter(h => (h.platform === 'حوكم') === hw).map(h => h.k));
@@ -463,7 +481,8 @@ async function autoLeads(manual, withHwkm) {
     man.forEach(l => { if (l.phone) seen.add('p' + norm(l.phone)); if (l.email) seen.add('e' + l.email.toLowerCase()); });
     return list.filter(a => { if (hid.has(keyOf(a))) return false; const k1 = a.phone ? 'p' + norm(a.phone) : null, k2 = a.email ? 'e' + a.email.toLowerCase() : null;
       if ((k1 && seen.has(k1)) || (k2 && seen.has(k2))) return false; if (k1) seen.add(k1); if (k2) seen.add(k2); return true; }); };
-  return dedup(it, manual.filter(l => l.platform !== 'حوكم'), hidOf(false)).concat(dedup(hw, manual.filter(l => l.platform === 'حوكم'), hidOf(true)));
+  const staff = new Set((TEAM || []).map(m => m.email));
+  return dedup(it, manual.filter(l => l.platform !== 'حوكم'), hidOf(false)).concat(dedup(hw, manual.filter(l => l.platform === 'حوكم'), hidOf(true))).filter(a => !a.email || !staff.has(String(a.email).toLowerCase()));
 }
 let RECOVERY = /type=recovery/.test(location.hash);
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { RECOVERY = false; login('reset'); } });
@@ -473,10 +492,18 @@ async function start() {
   if (RECOVERY) { RECOVERY = false; return login('reset'); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return login();
-  const { data: me } = await sb.rpc('itqan_sales_me'); const ok = me && me.ok; OWNER = !!(me && me.owner);
+  try { await sb.rpc('itqan_sales_claim'); } catch (e) {}
+  const { data: me } = await sb.rpc('itqan_sales_me'); ME = me || {}; TEAM = ME.team || []; OWNER = !!ME.owner;
+  const ok = !!ME.ok && (BOARD === 'hwkm' ? ['all','hwkm'].includes(ME.scope) : ['all','itqan'].includes(ME.scope));
+  if (ME.ok && !ok && BOARD === 'itqan' && ME.scope === 'hwkm') { location.replace('/hwkm/'); return; }
+  if (ME.ok && !ok && BOARD === 'hwkm' && ME.scope === 'itqan') { location.replace('/sales/'); return; }
   $('#who').textContent = session.user.email; $('#out').hidden = false;
   if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك (' + esc(session.user.email || '') + ') لا يملك صلاحية الدخول إليها.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="sw">الدخول بحساب آخر</button><a class="btn o" href="https://apps.itqanbs.sa/">الرجوع لبوابة إتقان</a></div></div>'; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
-  ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); hwkmFeed();
+  if (BOARD === 'itqan') ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); else ['leads', 'hid'].forEach(k => get(k));
+  hwkmFeed();
+  if (OWNER) $('#tabs [data-t="team"]').hidden = false;
+  if (BOARD === 'hwkm') { $('#tabs [data-t="partners"]').hidden = true; $('#tabs [data-t="leads"]').innerHTML = '<i>◍</i>العملاء المحتملون'; const d = document.querySelector('#tabs a[href="/daily/"]'); if (d) d.hidden = true; }
+  if (ME.scope === 'all') { const a = $('#swb'); a.hidden = false; a.href = BOARD === 'hwkm' ? '/sales/' : '/hwkm/'; a.textContent = BOARD === 'hwkm' ? '↔ لوحة إتقان' : '↔ لوحة حوكم'; }
   $('#tabs').hidden = false; $('#hadd').hidden = false; $('#ph').hidden = false; document.body.classList.add('in'); show();
 }
 function login(mode) {
@@ -487,7 +514,14 @@ function login(mode) {
       <label>كلمة المرور</label>${pw('lp')}
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form>
       <p style="margin:12px 0 0;font-size:14px"><a href="#" id="gofg">نسيت كلمة المرور؟</a></p>
-      <p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p>`,
+      <p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p>
+      <p style="margin:6px 0 0;font-size:14px">انضممت حديثاً لفريق المبيعات؟ <a href="#" id="gosu">أنشئ حسابك</a></p>`,
+    signup: `<h3>إنشاء حساب لفريق المبيعات</h3><p class="muted" style="font-size:14px">استخدم البريد الذي أعطيته للإدارة، وستُفتح لك اللوحة تلقائياً بعد تأكيد بريدك.</p>
+      <form id="sf"><label>الاسم</label><input id="sn" required minlength="2"><label>البريد</label><input id="se" type="email" dir="ltr" required>
+      <label>كلمة المرور (8 أحرف على الأقل)</label>${pw('sp')}
+      <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">إنشاء الحساب</button><div class="err" id="lerr"></div></form>
+      <p style="margin:12px 0 0;font-size:14px"><a href="#" id="goin">← لدي حساب، العودة للدخول</a></p>`,
+    sentsu: `<h3>تفقد بريدك</h3><p>أرسلنا لك رابط تأكيد. افتحه، ثم ادخل اللوحة ببريدك وكلمة المرور.</p><p class="muted" style="font-size:13px">إن لم يصل خلال دقائق فتفقد مجلد الرسائل غير المرغوبة.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
     forgot: `<h3>استعادة كلمة المرور</h3><p class="muted" style="font-size:14px">اكتب بريدك، وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.</p>
       <form id="ff"><label>البريد</label><input id="fe" type="email" dir="ltr" required>
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">إرسال الرابط</button><div class="err" id="lerr"></div></form>
@@ -499,6 +533,7 @@ function login(mode) {
   app.innerHTML = `<div class="card auth">${forms[mode]}</div>`;
   document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const f = document.getElementById(b.dataset.eye); const show = f.type === 'password'; f.type = show ? 'text' : 'password'; b.textContent = show ? 'إخفاء' : 'إظهار'; });
   if ($('#gofg')) $('#gofg').onclick = e => { e.preventDefault(); login('forgot'); };
+  if ($('#gosu')) $('#gosu').onclick = e => { e.preventDefault(); login('signup'); };
   if ($('#goin')) $('#goin').onclick = e => { e.preventDefault(); login('in'); };
   if ($('#cap')) {
     capTok = '';
@@ -511,9 +546,14 @@ function login(mode) {
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
     if (error) return fail('تعذر الدخول: تأكد من البريد وكلمة المرور');
     start(); };
+  if ($('#sf')) $('#sf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
+    if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط إنشاء');
+    const { data, error } = await sb.auth.signUp({ email: $('#se').value.trim(), password: $('#sp').value, options: { captchaToken: capTok, emailRedirectTo: location.origin + location.pathname, data: { full_name: $('#sn').value.trim(), itqan_staff: true } } });
+    if (error) return fail(/registered|exists/i.test(error.message) ? 'هذا البريد مسجّل مسبقاً، ادخل به مباشرة أو استخدم «نسيت كلمة المرور»' : 'تعذر إنشاء الحساب، حاول بعد قليل');
+    if (data && data.session) return start(); login('sentsu'); };
   if ($('#ff')) $('#ff').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط إرسال');
-    const { error } = await sb.auth.resetPasswordForEmail($('#fe').value.trim(), { redirectTo: 'https://apps.itqanbs.sa/sales/', captchaToken: capTok });
+    const { error } = await sb.auth.resetPasswordForEmail($('#fe').value.trim(), { redirectTo: location.origin + location.pathname, captchaToken: capTok });
     if (error && !/rate|limit/i.test(error.message)) return fail('تعذر الإرسال، حاول بعد قليل');
     if (error) return fail('طلبت روابط كثيرة، انتظر دقيقة ثم حاول');
     login('sent'); };
@@ -523,7 +563,13 @@ function login(mode) {
     if (error) return fail(/same|different/i.test(error.message) ? 'اختر كلمة مرور مختلفة عن القديمة' : 'تعذر الحفظ، اطلب رابطاً جديداً');
     history.replaceState(null, '', location.pathname); toast('حُفظت كلمة المرور الجديدة'); start(); };
 }
-function show() { const PT = { over: ['نظرة عامة', 'ما يحتاج انتباهك اليوم، وأرقام المنصات'], leads: ['العملاء المحتملون', 'كل من سجّل أو أُضيف في منصات إتقان'], partners: ['الشراكات', 'الجهات التي نبني معها تعاوناً'], hwkm: ['حوكم', 'العملاء المحتملون لمنصة حوكم'] }[TAB]; $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); ({ over, leads, hwkm, partners })[TAB](); }
+function show() {
+  const H = BOARD === 'hwkm';
+  const PT = { over: ['نظرة عامة', H ? 'متابعات اليوم وأرقام حوكم' : 'ما يحتاج انتباهك اليوم، وأرقام المنصات'], leads: ['العملاء المحتملون', H ? 'كل من سجّل في حوكم أو أُضيف يدوياً' : 'كل من سجّل أو أُضيف في منصات إتقان'], partners: ['الشراكات', 'الجهات التي نبني معها تعاوناً'], team: ['فريق المبيعات', 'من يدخل اللوحة، ونطاق كل ممثل، وسجل عمله'] }[TAB];
+  $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = TAB === 'team';
+  document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  if (H && TAB === 'over') return hwOver(); if (H && TAB === 'leads') return leads('حوكم');
+  ({ over, leads, partners, team })[TAB](); }
 
 async function over() {
   app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
@@ -540,7 +586,7 @@ async function over() {
   // المنصات: صف لكل منصة
   const KEY = { estirdad: 'ديون مرفوعة', rukn: 'طلبات', rafeeq: 'طلبات الأسر', simam: 'طلبات', mubtada: 'عقود', store: 'طلبات خدمات', wathiq: 'مكاتب محاماة', afandi: 'فرص منشورة', alphastar: 'اهتمامات', hwkm: 'شركات مشتركة' };
   const plats = data.platforms.slice();
-  if (HF && HF.metrics) plats.unshift({ key: 'hwkm', name: 'حوكم', url: 'https://gov.hwkm.net', metrics: HF.metrics });
+  if (HF && HF.metrics && ME.scope === 'all') plats.unshift({ key: 'hwkm', name: 'حوكم', url: 'https://gov.hwkm.net', metrics: HF.metrics });
   const money = p => p.metrics.filter(m => /ر\.س/.test(m.l) && /مدفوع|اشتراك/.test(m.l)).reduce((s, m) => s + Number(m.t || 0), 0);
   const rows = plats.map(p => { const k = p.metrics.find(m => m.l === KEY[p.key]) || p.metrics[0];
     return { p, leads: AUTO.filter(a => a.platform === p.name).length + ls.filter(l => l.platform === p.name).length, nw: Number(p.metrics[0].n || 0), k, rev: money(p) }; })
@@ -647,7 +693,7 @@ async function leads(fixed) {
       ...Object.values(au.reduce((m, l) => { const c = regCat(l.next_step)[0], k = l.platform + '|' + c; (m[k] ||= { title: c, tag: l.platform, rows: [], auto: 1 }).rows.push(R(l)); return m; }, {})),
       { title: 'انتهت متابعتهم', hint: 'عملاء فعّالون أو غير مهتمين', rows: doneR.map(R) }], 'lead')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
-    if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
+    if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
     profileView('lead', l, false, all); });
   $('#stg').onchange = e => { LF.s = e.target.value; leads(fixed); };
   if ($('#lclr')) $('#lclr').onclick = () => { if (!fixed) LF.p = ''; LF.s = ''; LF.q = ''; leads(fixed); };
@@ -660,7 +706,7 @@ async function leads(fixed) {
     const { error } = await sb.from('itqan_leads_hidden').insert({ k: keyOf(a), label: a.name, platform: a.platform });
     if (error) return toast('تعذر الحذف'); toast('حُذف من اللوحة'); show(); });
   if ($('#hidden')) $('#hidden').onclick = hiddenList;
-  document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { const a = { ...all[+b.dataset.auto] }; delete a.auto; a.next_date = today(); a.owner = 'نسمة'; edit(a, fixed); });
+  document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { const a = { ...all[+b.dataset.auto] }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; edit(a, fixed); });
 }
 function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 
@@ -739,43 +785,149 @@ async function profileView(k, rec, isNew, all) {
   }
   return logModal(k, rec);
 }
+const nowLocal = () => { const d = new Date(Date.now() + 3 * 3600e3); return d.toISOString().slice(0, 16); };
+const fmtDT = d => new Date(d).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+function tlItem(h) {
+  const when = h.contact_at || h.created_at;
+  const bits = [h.channel ? `<span class="tl-ch">${esc(h.channel)}</span>` : (h.contacted ? '<span class="tl-ch">تواصل</span>' : '<span class="tl-ch" style="background:#eef1f2;color:#4c5a5e">ملاحظة</span>'),
+    h.direction ? `<span>${esc(h.direction)}</span>` : '', h.duration_min ? `<span>${num(h.duration_min)} دقيقة</span>` : '',
+    h.outcome ? `<span class="tl-oc">${esc(h.outcome)}</span>` : ''].filter(Boolean).join('');
+  const late = h.contact_at && Math.abs(new Date(h.created_at) - new Date(h.contact_at)) > 3600e3 ? `<span title="وقت التسجيل في اللوحة">· سُجّل ${esc(fmtDT(h.created_at))}</span>` : '';
+  return `<div class="tl-i"><div class="tl-meta"><b>${esc(fmtDT(when))}</b>${bits}<span>· ${esc(h.author || '')}</span>${late}</div><div style="white-space:pre-line">${esc(h.body)}</div></div>`;
+}
 async function logModal(k, rec) {
   const isL = k === 'lead', ST = isL ? STAGES : PSTAGES;
-  const { data: H } = await sb.from('itqan_followups').select('*').eq(k + '_id', rec.id).order('created_at', { ascending: false });
-  $('#mbox').innerHTML = `<div class="pv-h"><div><h3>${esc(isL ? rec.name : rec.company)}</h3><div class="muted">${esc([isL ? rec.platform : rec.kind, isL ? rec.org : rec.contact].filter(Boolean).join(' · '))}</div></div><button class="pv-x" id="pvx">✕</button></div>
+  const { data: H } = await sb.from('itqan_followups').select('*').eq(k + '_id', rec.id).order('contact_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+  $('#mbox').innerHTML = `<div class="pv-h"><div><h3>${esc(isL ? rec.name : rec.company)}</h3><div class="muted">${esc([isL ? rec.platform : rec.kind, isL ? rec.org : rec.contact].filter(Boolean).join(' · '))}</div></div><button class="pv-x" id="pvx" aria-label="إغلاق">✕</button></div>
     <dl class="pv-d"><dt>المرحلة</dt><dd><span class="pill">${esc(rec.stage)}</span></dd><dt>آخر تواصل</dt><dd>${lastC(rec.last_contact)}</dd>
       ${rec.phone ? `<dt>الجوال</dt><dd><a href="${waUrl(rec.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(rec.phone)}</a> <small class="muted">(واتساب)</small></dd>` : ''}${rec.email ? `<dt>الإيميل</dt><dd><a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a></dd>` : ''}
-      ${rec.owner ? `<dt>المسؤول</dt><dd>${esc(rec.owner)}</dd>` : ''}${isL && rec.source ? `<dt>كيف تواصل</dt><dd>${esc(rec.source)}</dd>` : ''}${isL && rec.value ? `<dt>القيمة المتوقعة</dt><dd>${num(rec.value)} ر.س</dd>` : ''}${!isL && rec.platform ? `<dt>المنصة</dt><dd>${esc(rec.platform)}</dd>` : ''}</dl>
-    <div class="pv-btns"><button class="btn o s" id="pvnow">تواصلت اليوم</button><button class="btn o s" id="pved">تعديل البيانات</button></div>
-    <h4 class="pv-t">إضافة تحديث</h4>
-    <form id="lgf"><label>ماذا حدث في المتابعة؟</label><textarea name="body" rows="3" required placeholder="مثال: اتصلت به، طلب عرض سعر وسيرد يوم الأحد"></textarea>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="contacted" checked style="width:auto"> تم التواصل معه اليوم</label>
-    <div class="g2"><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div><div><label>المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div></div>
-    <label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}">
-    <div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1"></span><button type="button" class="btn o" id="lgx">إغلاق</button><button class="btn">حفظ التحديث</button></div></form>
-    <h4 class="pv-t">سجل المتابعة</h4>
-    <div class="tl">${(H || []).length ? H.map(h => `<div class="tl-i"><div class="tl-h"><b>${esc(new Date(h.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh' }))}</b> · ${esc(h.author || '')}${h.contacted ? ' <span class="pill s3">تواصل</span>' : ''}</div><div style="white-space:pre-line">${esc(h.body)}</div></div>`).join('') : '<p class="muted">لا توجد تحديثات بعد.</p>'}</div>`;
+      ${rec.owner ? `<dt>المسؤول</dt><dd>${esc(rec.owner)}</dd>` : ''}${isL && rec.source ? `<dt>كيف تواصل</dt><dd>${esc(rec.source)}</dd>` : ''}${isL && rec.value ? `<dt>القيمة المتوقعة</dt><dd>${num(rec.value)} ر.س</dd>` : ''}${!isL && rec.platform ? `<dt>المنصة</dt><dd>${esc(rec.platform)}</dd>` : ''}
+      ${rec.notes ? `<dt>ملاحظات</dt><dd style="white-space:pre-line">${esc(rec.notes)}</dd>` : ''}</dl>
+    <div class="pv-btns"><button class="btn o s" id="pved">تعديل البيانات</button></div>
+    <h4 class="pv-t">تسجيل تواصل</h4>
+    <form id="lgf">
+      <label>طريقة التواصل</label><div class="seg2">${CHANNELS.map((c, i) => `<label><input type="radio" name="channel" value="${esc(c)}" ${i === 0 ? 'checked' : ''}>${esc(c)}</label>`).join('')}<label><input type="radio" name="channel" value="">ملاحظة داخلية (بدون تواصل)</label></div>
+      <div class="g3"><div><label>وقت التواصل</label><input type="datetime-local" name="contact_at" value="${nowLocal()}" max="${nowLocal()}"></div>
+        <div><label>من بادر</label><select name="direction"><option>نحن تواصلنا</option><option>العميل تواصل</option></select></div>
+        <div id="durw"><label>مدة المكالمة (دقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
+      <label>ماذا دار في التواصل؟ (اكتب التفاصيل كاملة: ما قاله العميل، أسئلته، اعتراضاته، ما اتفقتم عليه)</label>
+      <textarea name="body" rows="4" required minlength="3" placeholder="مثال: اتصلت به الساعة 11، مدير مالي في شركة مقاولات (40 موظف). يستخدم إكسل حالياً. سأل عن السعر وربط المنصة بنظامهم. وعدته بعرض مكتوب يوم الأحد."></textarea>
+      <div class="g2"><div><label>النتيجة</label><select name="outcome"><option value=""></option>${opts(OUTCOMES, '')}</select></div><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div>
+        <div><label>موعد المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div><div><label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}"></div></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1"></span><button type="button" class="btn o" id="lgx">إغلاق</button><button class="btn">حفظ في السجل</button></div></form>
+    <h4 class="pv-t">سجل التواصل <small class="muted" style="font-weight:400">(${num((H || []).length)}) — لا يُعدَّل بعد حفظه</small></h4>
+    <div class="tl" style="max-height:360px">${(H || []).length ? H.map(tlItem).join('') : '<p class="muted">لا يوجد تواصل مسجّل بعد.</p>'}</div>`;
   $('#modal').classList.add('on');
+  const syncDur = () => { const c = ($('#lgf').channel.value || ''); $('#durw').style.visibility = /اتصال|اجتماع/.test(c) ? 'visible' : 'hidden'; };
+  document.querySelectorAll('#lgf input[name="channel"]').forEach(r => r.onchange = syncDur); syncDur();
   $('#lgx').onclick = () => { $('#modal').classList.remove('on'); show(); };
   $('#pvx').onclick = () => { $('#modal').classList.remove('on'); show(); };
   $('#pved').onclick = () => isL ? edit(rec, '') : editP(rec);
-  $('#pvnow').onclick = async () => { const { error } = await sb.from('itqan_followups').insert({ [k + '_id']: rec.id, body: 'تم التواصل', contacted: true });
-    if (error) return toast('تعذر التسجيل'); toast('سُجّل التواصل اليوم'); const { data: fresh } = await sb.from(isL ? 'itqan_leads' : 'itqan_partners').select('*').eq('id', rec.id).single(); logModal(k, fresh || rec); };
   $('#lgf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.submitter; btn.disabled = true;
-    const ins = await sb.from('itqan_followups').insert({ [k + '_id']: rec.id, body: f.body.trim(), contacted: !!f.contacted });
+    const contacted = !!f.channel;
+    const at = f.contact_at ? new Date(f.contact_at + ':00+03:00').toISOString() : null;
+    const ins = await sb.from('itqan_followups').insert({ [k + '_id']: rec.id, body: f.body.trim(), contacted, channel: f.channel || null,
+      direction: contacted ? f.direction : null, contact_at: contacted ? at : null, duration_min: contacted && f.duration_min ? +f.duration_min : null, outcome: f.outcome || null });
     if (ins.error) { btn.disabled = false; return toast('تعذر الحفظ'); }
     const patch = { stage: f.stage, next_date: f.next_date || null, next_step: f.next_step.trim() || null };
     if (patch.stage !== rec.stage || patch.next_date !== (rec.next_date || null) || patch.next_step !== (rec.next_step || null))
       await sb.from(isL ? 'itqan_leads' : 'itqan_partners').update(patch).eq('id', rec.id);
-    toast('حُفظ التحديث'); const { data: fresh } = await sb.from(isL ? 'itqan_leads' : 'itqan_partners').select('*').eq('id', rec.id).single(); logModal(k, fresh || rec); };
+    toast('حُفظ في السجل'); const { data: fresh } = await sb.from(isL ? 'itqan_leads' : 'itqan_partners').select('*').eq('id', rec.id).single(); logModal(k, fresh || rec); };
+}
+
+// ===== نظرة عامة لحوكم =====
+async function hwOver() {
+  app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
+  let ls; try { ls = (await get('leads')).filter(l => l.platform === 'حوكم'); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال ثم اضغط «تحديث البيانات».</p></div>'; return; }
+  const HF = await hwkmFeed(), t = today();
+  const AUTO = (await autoLeads(ls, 'wait')).filter(a => a.platform === 'حوكم');
+  const openL = l => !['عميل فعّال','غير مهتم'].includes(l.stage);
+  const due = ls.filter(l => l.next_date && l.next_date <= t && openL(l)).sort((a, b) => a.next_date.localeCompare(b.next_date));
+  const fresh = AUTO.filter(a => a.created_at && (Date.now() - new Date(a.created_at)) < 7 * 864e5);
+  const ms = (HF && HF.metrics) || [];
+  app.innerHTML = `
+  <div class="ov-kpis">
+    <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} سجّلوا ولم تبدأ متابعتهم</span></div>
+    <div><small>متابعات مستحقة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة</span></div>
+    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">مُتابَعون يدوياً</span></div>
+    <div><small>تسجيلات آخر 7 أيام</small><b>${num(fresh.length)}</b><span class="muted">من منصة حوكم</span></div>
+  </div>
+  <div class="ov-two">
+  <section class="ov-panel"><div class="ov-ph"><h2>متابعات مستحقة</h2><span class="cnt">${num(due.length)}</span></div>
+    ${due.length ? due.slice(0, 8).map(d => `<div class="ov-r ov-r2" role="button" tabindex="0" data-lid="${d.id}"><div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
+      <div class="ov-m"><b>${esc(d.org || d.name)}</b><small>${esc(d.next_step || '—')}</small></div><span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? 'متأخرة · ' + esc(fmtD(d.next_date)) : 'اليوم'}</span></div>`).join('') : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
+  </section>
+  <section class="ov-panel"><div class="ov-ph"><h2>تسجيلات جديدة في حوكم</h2><span class="cnt">${num(fresh.length)}</span><a class="ov-link" href="#" id="gol">كل العملاء</a></div>
+    ${fresh.length ? fresh.slice(0, 8).map(f => `<div class="ov-r ov-r2"><div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div><div class="ov-m"><b>${esc(f.org || f.name)}</b><small>${esc(regCat(f.next_step)[0])}</small></div><span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('') : '<p class="ov-empty">لا تسجيلات جديدة</p>'}
+  </section></div>
+  <section class="ov-plat"><div class="ov-head"><h2>أرقام منصة حوكم</h2></div>
+    ${ms.length ? `<div class="ov-mgrid" style="padding:14px 20px">${ms.map(m => `<div><small>${esc(m.l)}</small><b>${num(m.t)}</b>${m.n ? `<span class="up" dir="ltr">+${num(m.n)}</span>` : ''}</div>`).join('')}</div>` : `<p class="ov-empty">${HF && HF.error ? 'تعذر جلب أرقام حوكم الآن.' : 'لا توجد أرقام.'}</p>`}
+  </section>`;
+  document.querySelectorAll('[data-lid]').forEach(el => el.onclick = () => logModal('lead', ls.find(l => l.id == el.dataset.lid)));
+  document.querySelectorAll('.ov-r2:not([data-lid])').forEach(el => el.onclick = () => { TAB = 'leads'; show(); });
+  $('#gol').onclick = e => { e.preventDefault(); TAB = 'leads'; show(); };
+}
+
+// ===== فريق المبيعات (للمالك) =====
+const SCOPES = { all: 'إتقان وحوكم', itqan: 'إتقان فقط', hwkm: 'حوكم فقط' };
+async function team() {
+  app.innerHTML = '<div class="ld"><span></span><span></span></div>';
+  const { data, error } = await sb.rpc('itqan_sales_team');
+  if (error) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل الفريق</b></div>'; return; }
+  const M = data.members || [], I = data.invites || [];
+  app.innerHTML = `<div class="team">
+  <section class="ov-panel"><div class="ov-ph"><h2>الأعضاء</h2><span class="cnt">${num(M.filter(m => m.active).length)}</span></div>
+    ${M.map(m => { const own = m.label === 'عبدالله'; return `<div class="tm-r ${m.active ? '' : 'off'}"><div class="lr-av">${esc(m.label.charAt(0))}</div>
+      <div><b>${esc(m.label)}${m.active ? '' : ' <span class="bdg b-off">موقوف</span>'}</b><small dir="ltr" style="text-align:right">${esc(m.email)}</small>
+        <small>${num(m.logs)} تسجيل تواصل${m.last ? ' · آخرها ' + esc(fmtDT(m.last)) : ''}</small></div>
+      <div class="tm-a">${own ? '<span class="muted" style="font-size:12.5px">المالك</span>' : `<select data-sc="${m.id}">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${m.scope === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button class="btn o s" data-act="${m.id}" data-v="${m.active ? 0 : 1}" style="${m.active ? 'color:var(--al)' : ''}">${m.active ? 'إيقاف' : 'إعادة تفعيل'}</button>`}</div></div>`; }).join('')}
+    ${I.length ? `<div class="ov-ph" style="border-top:1px solid #eef1f1;padding-top:12px;margin-top:4px"><h2>دعوات لم تُفعَّل بعد</h2></div>${I.map(i => `<div class="tm-r"><div class="lr-av">${esc(i.label.charAt(0))}</div><div><b>${esc(i.label)}</b><small dir="ltr" style="text-align:right">${esc(i.email)}</small><small>${esc(SCOPES[i.scope])} · تُفعَّل تلقائياً عند دخولها بهذا البريد</small></div><div class="tm-a"><button class="btn o s" data-un="${esc(i.email)}">إلغاء الدعوة</button></div></div>`).join('')}` : ''}
+  </section>
+  <section class="ov-panel" style="padding:18px 20px"><h2 style="margin:0 0 4px;font-size:15px">إضافة ممثل مبيعات</h2>
+    <p class="muted" style="font-size:13px;margin:0 0 6px">إن لم يكن له حساب بعد، تُحفظ دعوة باسمه، ويدخل تلقائياً عند تسجيله بنفس البريد من صفحة الدخول.</p>
+    <form id="tmf"><label>الاسم كما يظهر في السجل</label><input name="label" required minlength="2" placeholder="مثال: نوف">
+      <label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" required>
+      <label>يعمل على</label><select name="scope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${k === BOARD ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="btn" style="width:100%;margin-top:14px">إضافة</button></form>
+    <div style="border-top:1px solid #eef1f1;margin-top:18px;padding-top:14px"><h2 style="margin:0 0 4px;font-size:15px">نسخة من سجل التواصل</h2>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">ملف إكسل بكل العملاء وكل تواصل مسجّل، للاحتفاظ به خارج اللوحة.</p>
+      <button class="btn o" id="xcsv" style="width:100%">تنزيل السجل (Excel)</button></div>
+  </section></div>`;
+  $('#tmf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const { data: r, error } = await sb.rpc('itqan_sales_add', { p_email: f.email, p_label: f.label, p_scope: f.scope });
+    if (error || r === 'BAD') return toast('تعذر الإضافة: تأكد من الاسم والبريد');
+    toast(r === 'INVITED' ? 'حُفظت الدعوة، وتُفعَّل عند تسجيلها' : 'أُضيف للفريق'); refreshMe(); team(); };
+  document.querySelectorAll('[data-sc]').forEach(el => el.onchange = async () => { await sb.rpc('itqan_sales_set', { p_id: el.dataset.sc, p_scope: el.value, p_active: null }); toast('حُفظ النطاق'); });
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => { const on = b.dataset.v === '1';
+    if (!on && !confirm('إيقاف دخوله للوحة؟ يبقى كل ما سجّله محفوظاً باسمه، ويمكن إعادة تفعيله لاحقاً.')) return;
+    await sb.rpc('itqan_sales_set', { p_id: b.dataset.act, p_scope: null, p_active: on }); toast(on ? 'أُعيد تفعيله' : 'أُوقف'); refreshMe(); team(); });
+  document.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => { await sb.rpc('itqan_sales_uninvite', { p_email: b.dataset.un }); toast('أُلغيت الدعوة'); team(); });
+  $('#xcsv').onclick = exportLog;
+}
+async function refreshMe() { const { data } = await sb.rpc('itqan_sales_me'); if (data) { ME = data; TEAM = data.team || []; } }
+async function exportLog() {
+  const [{ data: L }, { data: F }] = await Promise.all([sb.from('itqan_leads').select('*'), sb.from('itqan_followups').select('*').not('lead_id', 'is', null).order('contact_at', { ascending: true, nullsFirst: false })]);
+  const leadsIn = (L || []).filter(l => BOARD === 'hwkm' ? l.platform === 'حوكم' : l.platform !== 'حوكم');
+  const byId = Object.fromEntries(leadsIn.map(l => [l.id, l]));
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['العميل','الجهة','الجوال','الإيميل','المنصة','المرحلة الحالية','المسؤول','وقت التواصل','الطريقة','من بادر','المدة (دقائق)','ماذا دار','النتيجة','سجّله','وقت التسجيل']];
+  (F || []).filter(f => byId[f.lead_id]).forEach(f => { const l = byId[f.lead_id];
+    rows.push([l.name, l.org, l.phone, l.email, l.platform, l.stage, l.owner, f.contact_at ? fmtDT(f.contact_at) : '', f.channel || (f.contacted ? 'تواصل' : 'ملاحظة'), f.direction, f.duration_min, f.body, f.outcome, f.author, fmtDT(f.created_at)]); });
+  leadsIn.filter(l => !(F || []).some(f => f.lead_id === l.id)).forEach(l => rows.push([l.name, l.org, l.phone, l.email, l.platform, l.stage, l.owner, '', '', '', '', 'لا يوجد تواصل مسجّل', '', '', '']));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (BOARD === 'hwkm' ? 'سجل-مبيعات-حوكم-' : 'سجل-مبيعات-إتقان-') + today() + '.csv'; a.click();
 }
 function edit(l, fixed) {
-  l = l || { platform: fixed || (LF.p && LF.p !== 'حوكم' ? LF.p : '') || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: 'نسمة', source: 'واتساب' };
+  l = l || { platform: fixed || (LF.p && LF.p !== 'حوكم' ? LF.p : '') || 'خدمات إتقان', stage: 'جديد', next_date: today(), owner: ME.label || '', source: 'واتساب' };
+  if (!l.id && (!l.owner || l.owner === 'نسمة')) l.owner = ME.label || l.owner;
+  const PL = BOARD === 'hwkm' ? ['حوكم'] : PLATS.filter(x => x !== 'حوكم');
+  const OWN = [...new Set(TEAM.filter(m => m.active).map(m => m.label).concat(l.owner ? [l.owner] : []))];
   $('#mbox').innerHTML = `<h3 style="margin:0">${l.id ? 'تعديل عميل محتمل' : 'عميل محتمل جديد'}</h3><form id="ef">
     <div class="g2"><div><label>الاسم</label><input name="name" required minlength="2" value="${esc(l.name)}"></div><div><label>الجهة / الشركة</label><input name="org" value="${esc(l.org)}"></div>
-    <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PLATS, l.platform)}</select></div>
+    <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PL, l.platform)}</select></div>
     <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>كيف تواصل معنا</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
-    <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول</label><input name="owner" value="${esc(l.owner)}"></div>
+    <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول عن المتابعة</label><select name="owner">${opts(OWN, l.owner)}</select></div>
     <div><label>القيمة المتوقعة (ر.س)</label><input name="value" type="number" min="0" value="${esc(l.value)}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(l.next_step)}">
     <label>ملاحظات</label><textarea name="notes" rows="3">${esc(l.notes)}</textarea>
@@ -790,12 +942,13 @@ function edit(l, fixed) {
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
 $('#rf').onclick = () => { Object.keys(C).forEach(k => delete C[k]); FEED = null; try { sessionStorage.removeItem('itq_hw'); } catch (e) {} toast('جارٍ التحديث…'); show(); };
-document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (TAB !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
-$('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, TAB === 'hwkm' ? 'حوكم' : '');
+document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; if (BOARD !== 'hwkm') LF.p = ''; $('#hadd').textContent = TAB === 'partners' ? '+ شراكة جديدة' : '+ عميل جديد'; show(); });
+$('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, BOARD === 'hwkm' ? 'حوكم' : '');
 $('#mnu').onclick = () => { const o = document.body.classList.toggle('nav-open'); $('#mnu').setAttribute('aria-expanded', o); };
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => document.body.classList.remove('nav-open')));
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
+if (BOARD === 'hwkm') { document.title = 'مبيعات حوكم | إتقان (خاص)'; document.querySelector('.brand b').textContent = 'مبيعات حوكم'; document.querySelector('.brand .mark').textContent = 'حو'; }
 start();
 </script>
 </body>
