@@ -381,12 +381,19 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .au-dt b{display:block;font-weight:600;font-size:13.5px}.au-dt small{color:var(--mu);font-size:12.5px;font-variant-numeric:tabular-nums}
 .au-who{font-weight:600}.au-row .au-tg{font-weight:500}.au-det{color:#33454a;line-height:1.75;word-break:break-word}
 @media(max-width:900px){.au-h{display:none}.au-row{grid-template-columns:1fr;gap:4px}}
+
+.re-sec{margin-bottom:26px}.re-h{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 2px 10px;flex-wrap:wrap}
+.re-h h3{margin:0;font-size:15.5px;font-weight:700;display:flex;gap:8px;align-items:center}.re-h h3 .cnt{background:#eef3f4;color:var(--br);font-size:12px;border-radius:6px;padding:1px 8px}
+.re-h p{margin:4px 0 0;color:var(--mu);font-size:13px}
+.re-talk{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:8px 14px;min-width:280px;max-width:460px}
+.re-talk summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--br)}.re-talk ol{margin:8px 0 2px;padding-inline-start:18px;font-size:13px;line-height:1.8;color:#33454a}
+.re-sec .tbl.au .th,.re-sec .tbl.au .tr{grid-template-columns:minmax(0,1.4fr) 170px 140px 150px}
 </style>
 </head>
 <body>
 <aside id="side">
   <div class="brand"><span class="mark">إت</span><div><b>المبيعات والشراكات</b><small>إتقان</small></div></div>
-  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="team" hidden><i>◉</i>الفريق</button><button data-t="audit" hidden><i>≡</i>سجل النشاط</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
+  <nav id="tabs" hidden><button data-t="over" class="on"><i>◎</i>نظرة عامة</button><button data-t="leads"><i>◍</i>العملاء المحتملون</button><button data-t="re"><i>↻</i>إعادة التواصل</button><button data-t="partners"><i>◇</i>الشراكات</button><button data-t="team" hidden><i>◉</i>الفريق</button><button data-t="audit" hidden><i>≡</i>سجل النشاط</button><a href="/daily/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;opacity:.85">☑ المتابعة اليومية</a></nav>
   <div class="side-f"><a id="swb" class="sw-board" hidden></a><button id="rf" title="جلب أحدث البيانات من المنصات">↻ تحديث البيانات</button><small id="who"></small><button id="out" hidden>تسجيل الخروج</button></div>
 </aside>
 <div id="page"><div class="ph" id="ph" hidden><button id="mnu" aria-label="فتح القائمة" aria-expanded="false">☰</button><div><h1 id="pht">نظرة عامة</h1><p id="phs"></p></div><button id="hadd" hidden>+ عميل جديد</button></div>
@@ -591,11 +598,11 @@ function login(mode) {
 }
 function show() {
   const H = BOARD === 'hwkm';
-  const PT = { over: ['نظرة عامة', H ? 'المتابعات المستحقة ومؤشرات منصة حوكم' : 'المتابعات المستحقة ومؤشرات المنصات'], leads: ['العملاء المحتملون', H ? 'المسجّلون في حوكم والعملاء المضافون يدوياً' : 'المسجّلون في منصات إتقان والعملاء المضافون يدوياً'], partners: ['الشراكات', 'الجهات الشريكة ومراحل التعاون معها'], team: ['فريق المبيعات', 'أعضاء الفريق وصلاحياتهم وسجل نشاطهم'], audit: ['سجل النشاط', 'كل ما قام به أعضاء الفريق في اللوحة: الدخول، وإضافة العملاء وتحديث بياناتهم، وتسجيلات التواصل'] }[TAB];
-  $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = TAB === 'team' || TAB === 'audit';
+  const PT = { over: ['نظرة عامة', H ? 'المتابعات المستحقة ومؤشرات منصة حوكم' : 'المتابعات المستحقة ومؤشرات المنصات'], leads: ['العملاء المحتملون', H ? 'المسجّلون في حوكم والعملاء المضافون يدوياً' : 'المسجّلون في منصات إتقان والعملاء المضافون يدوياً'], partners: ['الشراكات', 'الجهات الشريكة ومراحل التعاون معها'], team: ['فريق المبيعات', 'أعضاء الفريق وصلاحياتهم وسجل نشاطهم'], re: ['إعادة التواصل', 'قوائم عملاء يُعاد التواصل معهم حسب حالتهم، مع نقاط حديث مقترحة لكل حالة'], audit: ['سجل النشاط', 'كل ما قام به أعضاء الفريق في اللوحة: الدخول، وإضافة العملاء وتحديث بياناتهم، وتسجيلات التواصل'] }[TAB];
+  $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = ['team','audit','re'].includes(TAB);
   document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   if (H && TAB === 'over') return hwOver(); if (H && TAB === 'leads') return leads('حوكم');
-  ({ over, leads, partners, team, audit })[TAB](); }
+  ({ over, leads, partners, team, audit, re: reengage })[TAB](); }
 
 async function over() {
   app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
@@ -906,6 +913,83 @@ async function hwOver() {
   document.querySelectorAll('[data-lid]').forEach(el => el.onclick = () => logModal('lead', ls.find(l => l.id == el.dataset.lid)));
   document.querySelectorAll('.ov-r2:not([data-lid])').forEach(el => el.onclick = () => { TAB = 'leads'; show(); });
   $('#gol').onclick = e => { e.preventDefault(); TAB = 'leads'; show(); };
+}
+
+// ===== إعادة التواصل =====
+const RE_RULES = [
+  { id: 'trial_end', title: 'انتهت التجربة دون اشتراك', pri: 1, hw: 'انتهت التجربة',
+    why: 'منشآت جرّبت المنصة ولم تشترك. هي أعلى فئة قابلة للتحويل لأنها تعرف المنصة.',
+    talk: ['شكرهم على التجربة، والاستفسار عن تقييمهم لها', 'معرفة سبب عدم الاشتراك: السعر، أو الحاجة، أو التوقيت، أو صعوبة الاستخدام', 'عرض جلسة تعريفية قصيرة بالخصائص التي لم يستخدموها', 'إن كان السعر هو العائق: رفع الأمر للإدارة لدراسة عرض مناسب'],
+    step: 'إعادة تواصل: انتهت التجربة دون اشتراك' },
+  { id: 'trial_on', title: 'في الفترة التجريبية', pri: 2, hw: 'في التجربة',
+    why: 'التواصل أثناء التجربة يرفع احتمال الاشتراك قبل انتهائها.',
+    talk: ['التأكد من أنهم بدؤوا الاستخدام فعلياً', 'عرض المساعدة في إعداد المنشأة وإضافة المستخدمين', 'تعريفهم بخطوات الاشتراك قبل انتهاء التجربة'],
+    step: 'متابعة الفترة التجريبية قبل انتهائها' },
+  { id: 'no_company', title: 'مسجّلون دون إضافة منشأة', pri: 3, hw: 'بلا شركة',
+    why: 'أنشؤوا حساباً ولم يكملوا الخطوة الأولى، وغالباً يحتاجون مساعدة بسيطة.',
+    talk: ['الترحيب بهم وسؤالهم عن طبيعة منشأتهم', 'إرشادهم لإضافة المنشأة وبدء الفترة التجريبية', 'تحديد احتياجهم في الحوكمة لتوجيههم للخصائص المناسبة'],
+    step: 'إعادة تواصل: مساعدته على إضافة المنشأة' },
+  { id: 'unconfirmed', title: 'لم يؤكدوا بريدهم الإلكتروني', pri: 4, hw: 'لم يؤكد بريده',
+    why: 'لم يتمكنوا من الدخول للمنصة أصلاً.',
+    talk: ['التأكد من صحة البريد المسجّل', 'إرشادهم لرسالة التأكيد ومجلد الرسائل غير المرغوب فيها'],
+    step: 'إعادة تواصل: مساعدته على تأكيد البريد' },
+  { id: 'failed', title: 'تعثّر تسجيلهم', pri: 5, hw: 'فشل',
+    why: 'حاولوا التسجيل ولم ينجحوا، وهم مهتمون بالضرورة.',
+    talk: ['الاعتذار عن التعثر وشرح سببه', 'مساعدتهم على إكمال التسجيل أثناء المكالمة'],
+    step: 'إعادة تواصل: مساعدته على استكمال التسجيل' },
+  { id: 'stale', title: 'متابعات متوقفة', pri: 6,
+    why: 'عملاء قيد المتابعة لم يُتواصل معهم منذ أكثر من 14 يوماً.',
+    talk: ['تذكيرهم بآخر ما تم الاتفاق عليه', 'تحديث احتياجهم وتحديد موعد المتابعة القادمة'], step: 'إعادة تواصل بعد انقطاع' },
+  { id: 'later', title: 'طلبوا التواصل في وقت لاحق', pri: 7,
+    why: 'آخر نتيجة تواصل معهم كانت طلب تأجيل أو مهلة للقرار، ومضى عليها 14 يوماً.',
+    talk: ['الرجوع إليهم بحسب ما طلبوا', 'سؤالهم عما استجد في قرارهم'], step: 'إعادة تواصل حسب طلب العميل' },
+  { id: 'lost', title: 'غير مهتمين منذ أكثر من 90 يوماً', pri: 8,
+    why: 'قد تكون ظروفهم تغيّرت منذ آخر تواصل.',
+    talk: ['تواصل مختصر لتحديث الوضع', 'إطلاعهم على ما استجد في المنصة'], step: 'إعادة محاولة بعد 90 يوماً' }
+];
+async function reengage() {
+  app.innerHTML = '<div class="ld"><span></span><span></span><span></span></div>';
+  const H = BOARD === 'hwkm', t = today(), dago = d => d ? Math.round((new Date(t) - new Date(d)) / 864e5) : 9999;
+  let man; try { man = (await get('leads')).filter(l => H ? l.platform === 'حوكم' : l.platform !== 'حوكم'); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل البيانات</b></div>'; return; }
+  const F = H ? await hwkmFeed() : {}, auto = H ? (await autoLeads(man, 'wait')).filter(a => a.platform === 'حوكم') : [];
+  const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
+  const st = {}; (F.leads || []).forEach(x => { if (x.phone) st['p' + norm(x.phone)] = x.status; if (x.email) st['e' + x.email.toLowerCase()] = x.status; });
+  const stOf = l => (l.phone && st['p' + norm(l.phone)]) || (l.email && st['e' + String(l.email).toLowerCase()]) || '';
+  const { data: lastFu } = await sb.from('itqan_followups').select('lead_id,outcome,contact_at,created_at').in('lead_id', man.map(l => l.id).concat([0])).order('created_at', { ascending: false });
+  const lastOut = {}; (lastFu || []).forEach(f => { if (!(f.lead_id in lastOut)) lastOut[f.lead_id] = f; });
+  const open = l => !['عميل فعّال','غير مهتم'].includes(l.stage);
+  const buckets = RE_RULES.map(r => ({ r, rows: [] })), B = Object.fromEntries(buckets.map(b => [b.r.id, b.rows]));
+  const placed = new Set();
+  const put = (id, item) => { if (placed.has(item.key)) return; placed.add(item.key); B[id].push(item); };
+  // المسجّلون غير المُتابَعين (من حوكم)
+  auto.forEach(a => { const s0 = String(a.next_step || '') + ' ' + (stOf(a) || ''); const r = RE_RULES.find(r => r.hw && s0.includes(r.hw));
+    if (r) put(r.id, { key: 'a' + (a.phone || a.email), a, tracked: false, since: a.created_at }); });
+  // المُتابَعون
+  man.forEach(l => { const s0 = stOf(l), lf = lastOut[l.id], recent = dago(l.last_contact) < 14;
+    const r = RE_RULES.find(r => r.hw && s0.includes(r.hw) && r.id !== 'trial_on');
+    if (r && open(l) && !recent) return put(r.id, { key: 'l' + l.id, a: l, tracked: true, since: l.last_contact });
+    if (l.stage === 'غير مهتم' && dago(l.last_contact || (l.updated_at || '').slice(0, 10)) > 90) return put('lost', { key: 'l' + l.id, a: l, tracked: true, since: l.last_contact });
+    if (open(l) && lf && /لاحق|وقتاً/.test(lf.outcome || '') && dago((lf.contact_at || lf.created_at).slice(0, 10)) >= 14 && !(l.next_date && l.next_date > t)) return put('later', { key: 'l' + l.id, a: l, tracked: true, since: l.last_contact });
+    if (open(l) && dago(l.last_contact) > 14 && !(l.next_date && l.next_date >= t)) put('stale', { key: 'l' + l.id, a: l, tracked: true, since: l.last_contact }); });
+  const shown = buckets.filter(b => b.rows.length && (H || !b.r.hw));
+  const total = shown.reduce((n, b) => n + b.rows.length, 0);
+  app.innerHTML = `<div class="ov-kpis" style="margin-bottom:18px">${shown.slice(0, 4).map(b => `<div><small>${esc(b.r.title)}</small><b>${num(b.rows.length)}</b><span class="muted">${b.r.pri === 1 ? 'الأولوية الأعلى' : 'بانتظار إعادة التواصل'}</span></div>`).join('') || `<div><small>بانتظار إعادة التواصل</small><b>0</b></div>`}</div>
+    ${total ? shown.map(b => `<section class="re-sec"><div class="re-h"><div><h3>${esc(b.r.title)} <span class="cnt">${num(b.rows.length)}</span></h3><p>${esc(b.r.why)}</p></div>
+      <details class="re-talk"><summary>نقاط الحديث المقترحة</summary><ol>${b.r.talk.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details></div>
+      <div class="tbl au"><div class="th"><span>العميل / الجهة</span><span>التواصل</span><span>${b.rows[0].tracked ? 'آخر تواصل' : 'تاريخ التسجيل'}</span><span></span></div>
+      ${b.rows.map((x, i) => `<div class="tr"><span class="c-n"><b>${esc(x.a.org || x.a.name)}</b>${x.a.org && x.a.org !== x.a.name ? `<small>${esc(x.a.name)}</small>` : ''}</span>
+        <span class="c-x" dir="ltr" style="text-align:right">${esc(x.a.phone || x.a.email || '—')}</span>
+        <span class="c-d">${x.since ? esc(x.tracked ? fmtD(String(x.since).slice(0, 10)) : fmtReg(x.since)) : '—'}</span>
+        <span class="c-a"><button class="lr-go pri" data-re="${b.r.id}:${i}">${x.tracked ? 'فتح الملف' : 'بدء إعادة التواصل'}</button></span></div>`).join('')}</div></section>`).join('')
+      : '<div class="empty-st"><b>لا يوجد عملاء بانتظار إعادة التواصل</b><p>تظهر هنا تلقائياً المنشآت التي انتهت تجربتها، أو توقفت متابعتها، أو طلبت التواصل لاحقاً.</p></div>'}`;
+  document.querySelectorAll('[data-re]').forEach(btn => btn.onclick = async () => {
+    const [rid, i] = btn.dataset.re.split(':'), x = B[rid][+i], rule = RE_RULES.find(r => r.id === rid);
+    if (x.tracked) { await sb.from('itqan_leads').update({ next_step: rule.step, next_date: today() }).eq('id', x.a.id); delete C.leads; const { data: fresh } = await sb.from('itqan_leads').select('*').eq('id', x.a.id).single(); return logModal('lead', fresh || x.a); }
+    btn.disabled = true;
+    const rec = { name: x.a.name, org: x.a.org || null, phone: x.a.phone || null, email: x.a.email || null, platform: x.a.platform, source: 'سجّل في منصة', stage: 'جديد', next_date: today(), next_step: rule.step, owner: ME.label || null };
+    const { data: ins, error } = await sb.from('itqan_leads').insert(rec).select().single();
+    if (error) { btn.disabled = false; return toast('تعذر بدء المتابعة'); }
+    delete C.leads; logModal('lead', ins); });
 }
 
 // ===== سجل النشاط (للمالك) =====
