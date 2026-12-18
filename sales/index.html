@@ -373,6 +373,14 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .au-m{min-width:0;padding-top:4px}.au-m b{font-size:14px;font-weight:600}.au-m small{display:block;color:#4f5e62;font-size:13px;margin-top:4px;line-height:1.7;word-break:break-word}
 .au-tg{font-size:13.5px;color:var(--ink);font-weight:500}
 @media(max-width:700px){.au-r{grid-template-columns:52px minmax(0,1fr)}.au-r .lr-av{display:none}}
+
+.au-tbl{background:#fff;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.au-h,.au-row{display:grid;grid-template-columns:130px 120px 160px minmax(0,1fr) minmax(0,2.2fr);gap:16px;align-items:start;padding:12px 20px}
+.au-h{background:#eef2f3;font-size:12.5px;font-weight:600;color:var(--mu);border-bottom:1px solid var(--ln)}
+.au-row{font-size:14px}.au-row:nth-child(odd){background:#f8fafa}.au-row+.au-row{border-top:1px solid #edf0f1}
+.au-dt b{display:block;font-weight:600;font-size:13.5px}.au-dt small{color:var(--mu);font-size:12.5px;font-variant-numeric:tabular-nums}
+.au-who{font-weight:600}.au-row .au-tg{font-weight:500}.au-det{color:#33454a;line-height:1.75;word-break:break-word}
+@media(max-width:900px){.au-h{display:none}.au-row{grid-template-columns:1fr;gap:4px}}
 </style>
 </head>
 <body>
@@ -921,10 +929,15 @@ async function audit() {
       <select id="aa"><option value="">كل الإجراءات</option>${opts(acts, AF.act)}</select>
       <input id="af" type="date" value="${esc(AF.from)}" title="من تاريخ" style="width:auto"><input id="at" type="date" value="${esc(AF.to)}" title="إلى تاريخ" style="width:auto"></div>
     ${fbar([AF.who && 'العضو: ' + AF.who, AF.act && 'الإجراء: ' + AF.act, AF.from && 'من: ' + AF.from, AF.to && 'إلى: ' + AF.to, AF.q && 'بحث: ' + AF.q].filter(Boolean), 'aclr')}
-    ${Object.keys(groups).length ? Object.entries(groups).map(([d, rows]) => `<section class="grp"><div class="grp-h"><h3>${esc(d)} <span>${num(rows.length)}</span></h3></div>
-      <div class="llist">${rows.map(r => `<div class="au-r"><span class="au-t">${esc(tm(r.at))}</span><div class="lr-av">${esc((r.actor || '؟').charAt(0))}</div>
-        <div class="au-m"><div><b>${esc(r.actor || '')}</b> <span class="bdg ${ACT_CLS[r.action] || 'b-new'}">${esc(r.action)}</span>${r.target ? ` <span class="au-tg">${esc(r.target)}</span>` : ''}</div>
-        ${r.details ? `<small>${esc(r.details)}</small>` : ''}</div></div>`).join('')}</div></section>`).join('')
+    ${(() => { const D = data || []; const c = x => D.filter(r => r.action === x).length;
+      return `<div class="ov-kpis" style="margin-bottom:16px"><div><small>إجمالي الإجراءات</small><b>${num(D.length)}</b><span class="muted">ضمن النتائج المعروضة</span></div>
+        <div><small>تسجيلات التواصل</small><b>${num(c('تسجيل تواصل'))}</b><span class="muted">${num(c('إضافة ملاحظة'))} ملاحظة داخلية</span></div>
+        <div><small>تحديثات بيانات العملاء</small><b>${num(c('تحديث بيانات عميل'))}</b><span class="muted">${num(c('إضافة عميل'))} عميل مضاف</span></div>
+        <div><small>مرات الدخول</small><b>${num(c('دخول اللوحة'))}</b><span class="muted">${(() => { const l = D.find(r => r.action === 'دخول اللوحة'); return l ? 'آخرها ' + esc(fmtDT(l.at)) : '—'; })()}</span></div></div>`; })()}
+    ${(data || []).length ? `<div class="au-tbl"><div class="au-h"><span>التاريخ والوقت</span><span>العضو</span><span>الإجراء</span><span>العميل / الجهة</span><span>التفاصيل</span></div>
+      ${(data || []).map(r => `<div class="au-row"><span class="au-dt"><b>${esc(new Date(r.at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', year: 'numeric' }))}</b><small>${esc(tm(r.at))}</small></span>
+        <span class="au-who">${esc(r.actor || '')}</span><span><span class="bdg ${ACT_CLS[r.action] || 'b-new'}">${esc(r.action)}</span></span>
+        <span class="au-tg">${esc(r.target || '—')}</span><span class="au-det">${r.details ? esc(r.details) : '<span class="muted">—</span>'}</span></div>`).join('')}</div>`
       : '<div class="empty-st"><b>لا يوجد نشاط مطابق</b><p>عدّل معايير البحث أو امسح الفلاتر.</p></div>'}
     ${(data || []).length >= AF.lim ? '<div style="text-align:center"><button class="btn o" id="amore">عرض المزيد</button></div>' : ''}`;
   const set = (k, v) => { AF[k] = v; AF.lim = 300; audit(); };
