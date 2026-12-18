@@ -464,7 +464,7 @@ const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</op
 const HWKM_FEED = 'https://omddnkofsdtwfjkxdktt.supabase.co/functions/v1/itqan-sales-feed';
 let FEED = null, OWNER = false, PV = 'list';
 const CHANNELS = ['اتصال','واتساب','إيميل','اجتماع حضوري','اجتماع مرئي','رسالة نصية','لينكدإن','أخرى'];
-const OUTCOMES = ['مهتم ويريد التفاصيل','طلب عرض سعر','طلب تجربة / عرض توضيحي','يحتاج وقتاً للتفكير','طلب التواصل لاحقاً','لم يرد','رقم خاطئ / غير متاح','غير مهتم','أصبح عميلاً','أخرى'];
+const OUTCOMES = ['مهتم ويطلب تفاصيل إضافية','طلب عرض سعر','طلب تجربة / عرض توضيحي','يحتاج وقتاً لاتخاذ القرار','طلب التواصل في وقت لاحق','لم يتم الرد','بيانات التواصل غير صحيحة','غير مهتم','تحوّل إلى عميل','أخرى'];
 const keyOf = a => a.phone ? 'p:' + String(a.phone).replace(/\D/g, '').replace(/^(966|0)/, '') : (a.email ? 'e:' + a.email.toLowerCase() : null);
 let FEEDP = null;
 async function hwkmFeed(force) {
@@ -484,7 +484,7 @@ async function hwkmFeed(force) {
 async function autoLeads(manual, withHwkm) {
   // يُفحص التكرار داخل كل جهة على حدة: إتقان وحدها وحوكم وحدها، فالشخص المسجّل في الاثنين يظهر في الاثنين
   const [f, R, H] = await Promise.all([withHwkm === 'wait' ? hwkmFeed() : Promise.resolve(FEED || {}), get('reg'), get('hid')]);
-  const hw = (['all','hwkm'].includes(ME.scope) ? (f.leads || []) : []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'سجّل ولم يضف شركة: تواصل معه' : x.status === 'لم يؤكد بريده' ? 'سجّل ولم يؤكد بريده فلم يدخل المنصة: تواصل معه' : String(x.status || '').startsWith('فشل التسجيل') ? x.status + ' — تواصل معه وساعده يكمل' : 'شركته: ' + x.status, created_at: x.at }));
+  const hw = (['all','hwkm'].includes(ME.scope) ? (f.leads || []) : []).map(x => ({ auto: true, name: x.name || x.email, org: x.company || '', phone: x.phone || '', email: x.email || '', platform: 'حوكم', stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.status === 'بلا شركة' ? 'مسجّل دون إضافة منشأة — يُقترح التواصل معه' : x.status === 'لم يؤكد بريده' ? 'لم يؤكد بريده الإلكتروني ولم يدخل المنصة — يُقترح التواصل معه' : String(x.status || '').startsWith('فشل التسجيل') ? x.status + ' — يُقترح التواصل معه لمساعدته على استكمال التسجيل' : 'حالة المنشأة: ' + x.status, created_at: x.at }));
   const it = (R || []).map(x => ({ auto: true, name: x.name || x.email, org: x.org || '', phone: x.phone || '', email: x.email || '', platform: x.platform, stage: 'سجّل في المنصة', source: 'سجّل في منصة', next_step: x.note || '', created_at: x.at }));
   const norm = v => String(v || '').replace(/\D/g, '').replace(/^(966|0)/, '');
   const hidOf = hw => new Set((H || []).filter(h => (h.platform === 'حوكم') === hw).map(h => h.k));
@@ -525,19 +525,19 @@ function login(mode) {
       <label>كلمة المرور</label>${pw('lp')}
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form>
       <p style="margin:12px 0 0;font-size:14px"><a href="#" id="gofg">نسيت كلمة المرور؟</a></p>
-      <p class="muted" style="font-size:13px">بالحساب نفسه الذي تدخل به منصات إتقان.</p>
-      <p style="margin:6px 0 0;font-size:14px">انضممت حديثاً لفريق المبيعات؟ <a href="#" id="gosu">أنشئ حسابك</a></p>`,
-    signup: `<h3>إنشاء حساب لفريق المبيعات</h3><p class="muted" style="font-size:14px">استخدم البريد الذي أعطيته للإدارة، وستُفتح لك اللوحة تلقائياً بعد تأكيد بريدك.</p>
+      <p class="muted" style="font-size:13px">باستخدام حسابك الموحّد في منصات إتقان.</p>
+      <p style="margin:6px 0 0;font-size:14px">عضو جديد في فريق المبيعات؟ <a href="#" id="gosu">إنشاء حساب</a></p>`,
+    signup: `<h3>إنشاء حساب لفريق المبيعات</h3><p class="muted" style="font-size:14px">استخدم البريد المعتمد لدى الإدارة، وتُفعَّل صلاحيتك تلقائياً بعد تأكيده.</p>
       <form id="sf"><label>الاسم</label><input id="sn" required minlength="2"><label>البريد</label><input id="se" type="email" dir="ltr" required>
       <label>كلمة المرور (8 أحرف على الأقل)</label>${pw('sp')}
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">إنشاء الحساب</button><div class="err" id="lerr"></div></form>
-      <p style="margin:12px 0 0;font-size:14px"><a href="#" id="goin">← لدي حساب، العودة للدخول</a></p>`,
-    sentsu: `<h3>تفقد بريدك</h3><p>أرسلنا لك رابط تأكيد. افتحه، ثم ادخل اللوحة ببريدك وكلمة المرور.</p><p class="muted" style="font-size:13px">إن لم يصل خلال دقائق فتفقد مجلد الرسائل غير المرغوبة.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
-    forgot: `<h3>استعادة كلمة المرور</h3><p class="muted" style="font-size:14px">اكتب بريدك، وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.</p>
+      <p style="margin:12px 0 0;font-size:14px"><a href="#" id="goin">← لديّ حساب — تسجيل الدخول</a></p>`,
+    sentsu: `<h3>تحقق من بريدك</h3><p>أُرسل رابط التأكيد إلى بريدك. بعد تأكيده، سجّل الدخول بالبريد وكلمة المرور.</p><p class="muted" style="font-size:13px">إذا لم تصلك الرسالة خلال دقائق، فتحقق من مجلد الرسائل غير المرغوب فيها.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
+    forgot: `<h3>استعادة كلمة المرور</h3><p class="muted" style="font-size:14px">أدخل بريدك الإلكتروني لإرسال رابط تعيين كلمة مرور جديدة.</p>
       <form id="ff"><label>البريد</label><input id="fe" type="email" dir="ltr" required>
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">إرسال الرابط</button><div class="err" id="lerr"></div></form>
       <p style="margin:12px 0 0;font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
-    sent: `<h3>تفقد بريدك</h3><p>أرسلنا رابط تعيين كلمة المرور إلى بريدك إن كان مسجّلاً لدينا. افتح الرابط من نفس الجهاز.</p><p class="muted" style="font-size:13px">إن لم يصل خلال دقائق فتفقد مجلد الرسائل غير المرغوبة.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
+    sent: `<h3>تحقق من بريدك</h3><p>أُرسل رابط تعيين كلمة المرور إلى بريدك إن كان مسجّلاً لدينا. يُرجى فتحه من الجهاز نفسه.</p><p class="muted" style="font-size:13px">إذا لم تصلك الرسالة خلال دقائق، فتحقق من مجلد الرسائل غير المرغوب فيها.</p><p style="font-size:14px"><a href="#" id="goin">← العودة للدخول</a></p>`,
     reset: `<h3>كلمة مرور جديدة</h3><form id="rf2"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label>${pw('np')}
       <label>أعد كتابتها</label>${pw('np2')}<button class="btn" style="width:100%;margin-top:12px">حفظ كلمة المرور</button><div class="err" id="lerr"></div></form>`
   };
@@ -560,13 +560,13 @@ function login(mode) {
   if ($('#sf')) $('#sf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط إنشاء');
     const { data, error } = await sb.auth.signUp({ email: $('#se').value.trim(), password: $('#sp').value, options: { captchaToken: capTok, emailRedirectTo: location.origin + location.pathname, data: { full_name: $('#sn').value.trim(), itqan_staff: true } } });
-    if (error) return fail(/registered|exists/i.test(error.message) ? 'هذا البريد مسجّل مسبقاً، ادخل به مباشرة أو استخدم «نسيت كلمة المرور»' : 'تعذر إنشاء الحساب، حاول بعد قليل');
+    if (error) return fail(/registered|exists/i.test(error.message) ? 'هذا البريد مسجّل مسبقاً. سجّل الدخول به أو استخدم «نسيت كلمة المرور».' : 'تعذر إنشاء الحساب، حاول بعد قليل');
     if (data && data.session) return start(); login('sentsu'); };
   if ($('#ff')) $('#ff').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط إرسال');
     const { error } = await sb.auth.resetPasswordForEmail($('#fe').value.trim(), { redirectTo: location.origin + location.pathname, captchaToken: capTok });
     if (error && !/rate|limit/i.test(error.message)) return fail('تعذر الإرسال، حاول بعد قليل');
-    if (error) return fail('طلبت روابط كثيرة، انتظر دقيقة ثم حاول');
+    if (error) return fail('تجاوزت عدد الطلبات المسموح به. يُرجى المحاولة بعد دقيقة.');
     login('sent'); };
   if ($('#rf2')) $('#rf2').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     if ($('#np').value !== $('#np2').value) return fail('كلمتا المرور غير متطابقتين');
@@ -576,7 +576,7 @@ function login(mode) {
 }
 function show() {
   const H = BOARD === 'hwkm';
-  const PT = { over: ['نظرة عامة', H ? 'متابعات اليوم وأرقام حوكم' : 'ما يحتاج انتباهك اليوم، وأرقام المنصات'], leads: ['العملاء المحتملون', H ? 'كل من سجّل في حوكم أو أُضيف يدوياً' : 'كل من سجّل أو أُضيف في منصات إتقان'], partners: ['الشراكات', 'الجهات التي نبني معها تعاوناً'], team: ['فريق المبيعات', 'من يدخل اللوحة، ونطاق كل ممثل، وسجل عمله'] }[TAB];
+  const PT = { over: ['نظرة عامة', H ? 'المتابعات المستحقة ومؤشرات منصة حوكم' : 'المتابعات المستحقة ومؤشرات المنصات'], leads: ['العملاء المحتملون', H ? 'المسجّلون في حوكم والعملاء المضافون يدوياً' : 'المسجّلون في منصات إتقان والعملاء المضافون يدوياً'], partners: ['الشراكات', 'الجهات الشريكة ومراحل التعاون معها'], team: ['فريق المبيعات', 'أعضاء الفريق وصلاحياتهم وسجل نشاطهم'] }[TAB];
   $('#pht').textContent = PT[0]; $('#phs').textContent = PT[1]; $('#hadd').hidden = TAB === 'team';
   document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   if (H && TAB === 'over') return hwOver(); if (H && TAB === 'leads') return leads('حوكم');
@@ -622,12 +622,12 @@ async function over() {
     ${fresh.length ? `<div class="ov-rows">${fresh.slice(0, 6).map(f => `<div class="ov-r ov-r2" role="button" tabindex="0" onclick="TAB='leads';show()" onkeydown="if(event.key==='Enter'){TAB='leads';show()}">
         <div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div>
         <div class="ov-m"><b>${esc(f.name)}</b><small>${esc(f.platform || '')}</small></div>
-        <span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('')}</div>` : '<p class="ov-empty">لا تسجيلات جديدة</p>'}
+        <span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('')}</div>` : '<p class="ov-empty">لا توجد تسجيلات جديدة</p>'}
   </section>
   </div>
   <div class="ov-kpis">
     <div><small>عملاء محتملون</small><b>${num(ls.filter(l => openL(l) && l.platform !== 'حوكم').length + AUTO.filter(a => a.platform !== 'حوكم').length)}</b><span class="muted">حوكم: ${num(ls.filter(l => openL(l) && l.platform === 'حوكم').length + AUTO.filter(a => a.platform === 'حوكم').length)}</span></div>
-    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">مُتابَعون يدوياً</span></div>
+    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">ضمن المتابعة</span></div>
     <div><small>شراكات نشطة</small><b>${num(ps.filter(p => !['متوقفة','فكرة'].includes(p.stage)).length)}</b><span class="muted">${num(ps.filter(p => p.stage === 'اتفاقية موقعة').length)} موقّعة</span></div>
     <div><small>المدفوعات</small><b>${num(totRev)} <i>ر.س</i></b><span class="muted">إجمالي المدفوع</span></div>
   </div>
@@ -660,23 +660,23 @@ function listTable(groups, kind) {
       <span class="c-n"><b>${esc(o.title)}</b>${o.sub && o.sub !== o.title ? `<small>${esc(o.sub)}</small>` : ''}</span>
       ${g.auto ? `<span class="c-x">${esc(x.next_step && !/^(owner|حساب)$/.test(x.next_step) ? x.next_step : regCat(x.next_step)[1])}</span><span class="c-d">${x.created_at ? esc(fmtReg(x.created_at)) : '—'}</span>`
         : `<span class="c-p">${esc(o.col2 || '—')}</span><span>${badge(o.stage)}</span><span class="c-x">${esc(x.next_step || '—')}</span><span class="c-d ${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</span>`}
-      <span class="c-a"><button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}">${o.auto ? 'ابدأ المتابعة' : 'فتح الملف'}</button></span></div>`).join('')}</div></section>`).join('')
-    || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا يوجد عملاء مطابقون. غيّر البحث أو امسح الفلاتر.'}</p></div>`;
+      <span class="c-a"><button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}">${o.auto ? 'بدء المتابعة' : 'عرض الملف'}</button></span></div>`).join('')}</div></section>`).join('')
+    || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا توجد نتائج مطابقة. عدّل معايير البحث أو امسح الفلاتر.'}</p></div>`;
 }
 const SB = { 'جديد': ['●','b-new'], 'تم التواصل': ['◐','b-con'], 'مهتم': ['★','b-int'], 'سجّل في المنصة': ['✓','b-reg'], 'عميل فعّال': ['✔','b-act'], 'غير مهتم': ['✕','b-off'],
   'فكرة': ['○','b-new'], 'تواصل أولي': ['◐','b-con'], 'اجتماع': ['◑','b-int'], 'عرض شراكة': ['◕','b-int'], 'اتفاقية موقعة': ['✔','b-act'], 'متوقفة': ['■','b-off'] };
 const badge = st => { const b = SB[st] || ['•','b-new']; return `<span class="bdg ${b[1]}"><i aria-hidden="true">${b[0]}</i>${esc(st || '')}</span>`; };
 const regCat = st => { const v = String(st || '');
-  if (/يؤكد بريد/.test(v)) return ['لم يؤكد بريده', 'لم يدخل المنصة بعد'];
-  if (/يضف شرك/.test(v)) return ['سجّل ولم يُضف شركته', 'أكمل معه بيانات الشركة'];
-  if (/تجرب/.test(v)) return ['في الفترة التجريبية', 'تابع تجربته وحوّله لاشتراك'];
-  if (/فشل|رفض/.test(v)) return ['تعثّر تسجيله', 'ساعده على إكمال التسجيل'];
-  if (/أسرة منتجة/.test(v)) return ['أسرة منتجة نشرت مشروعها', 'اسألها عن احتياجها: شريك أو ممول أو مقدم خدمة'];
-  if (/مستثمر/.test(v)) return ['مستثمر يبحث عن فرص', 'اعرض عليه الفرص المناسبة'];
-  if (/لم ينشر|لم يطلب/.test(v)) return ['سجّل ولم يطلب خدمة بعد', 'اتصل به وتعرّف على احتياجه'];
-  if (/طلب تأسيس|ما بعد التأسيس/.test(v)) return ['طلب خدمة', 'تابع طلبه حتى التعاقد'];
-  if (/^(owner|حساب)$|فرصته|—/.test(v)) return ['نشر فرصة', 'تابع فرصته وتعرّف على احتياجه'];
-  return ['سجّل في المنصة', 'رحّب به وتعرّف على احتياجه']; };
+  if (/يؤكد بريد/.test(v)) return ['بريد إلكتروني غير مؤكد', 'لم يدخل المنصة بعد'];
+  if (/يضف شرك|إضافة منشأة/.test(v)) return ['مسجّل دون بيانات المنشأة', 'استكمال بيانات المنشأة معه'];
+  if (/تجرب/.test(v)) return ['في الفترة التجريبية', 'متابعة الفترة التجريبية وتحويلها إلى اشتراك'];
+  if (/فشل|رفض/.test(v)) return ['تعثّر التسجيل', 'مساعدته على استكمال التسجيل'];
+  if (/أسرة منتجة/.test(v)) return ['أسرة منتجة نشرت مشروعها', 'تحديد احتياجها: شريك أو تمويل أو مقدم خدمة'];
+  if (/مستثمر/.test(v)) return ['مستثمر يبحث عن فرص', 'عرض الفرص المناسبة عليه'];
+  if (/لم ينشر|لم يطلب/.test(v)) return ['مسجّل دون طلب خدمة', 'التواصل معه لتحديد احتياجه'];
+  if (/طلب تأسيس|ما بعد التأسيس/.test(v)) return ['طلب خدمة', 'متابعة الطلب حتى التعاقد'];
+  if (/^(owner|حساب)$|فرصته|—/.test(v)) return ['نشر فرصة', 'متابعة الفرصة وتحديد احتياجه'];
+  return ['مسجّل في المنصة', 'الترحيب به وتحديد احتياجه']; };
 function fbar(active, clearId) { return active.length ? `<div class="fact">${active.map(a => `<span class="ftag">${esc(a)}</span>`).join('')}<button class="fclr" id="${clearId}">مسح الفلاتر</button></div>` : ''; }
 function chips(list, counts, cur, id) {
   return `<select class="stsel" id="${id}"><option value="">كل المراحل (${num(counts.all)})</option>${list.map(sx => `<option value="${esc(sx)}" ${cur === sx ? 'selected' : ''}>${esc(sx)} (${num(counts[sx] || 0)})</option>`).join('')}</select>`;
@@ -695,14 +695,14 @@ async function leads(fixed) {
     late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) } });
   const man = rows.filter(l => !l.auto), au = rows.filter(l => l.auto);
   const lateR = man.filter(l => R(l).o.late && l.next_date < t), todayR = man.filter(l => R(l).o.late && l.next_date === t), activeR = man.filter(l => !R(l).o.late && !['عميل فعّال','غير مهتم'].includes(l.stage)), doneR = man.filter(l => ['عميل فعّال','غير مهتم'].includes(l.stage));
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"></div>${fixed ? '' : `<select id="fp"><option value="">كل منصات إتقان</option>${opts(PLATS.filter(x => x !== 'حوكم'), LF.p)}</select>`}${chips(STAGES, cnt, LF.s, 'stg')}${OWNER ? '<button class="btn o s" id="hidden">المحذوفون</button>' : ''}</div>
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالاسم أو الجوال أو الإيميل" value="${esc(LF.q)}"></div>${fixed ? '' : `<select id="fp"><option value="">كل منصات إتقان</option>${opts(PLATS.filter(x => x !== 'حوكم'), LF.p)}</select>`}${chips(STAGES, cnt, LF.s, 'stg')}${OWNER ? '<button class="btn o s" id="hidden">المستبعدون</button>' : ''}</div>
     ${fbar([!fixed && LF.p ? 'المنصة: ' + LF.p : '', LF.s ? 'المرحلة: ' + LF.s : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'lclr')}
     ${listTable([
-      { title: 'متابعات متأخرة', hint: 'فات موعدها', rows: lateR.map(R) },
+      { title: 'متابعات متأخرة', hint: 'تجاوزت موعدها', rows: lateR.map(R) },
       { title: 'متابعة اليوم', rows: todayR.map(R) },
       { title: 'قيد المتابعة', rows: activeR.map(R) },
       ...Object.values(au.reduce((m, l) => { const c = regCat(l.next_step)[0], k = l.platform + '|' + c; (m[k] ||= { title: c, tag: l.platform, rows: [], auto: 1 }).rows.push(R(l)); return m; }, {})),
-      { title: 'انتهت متابعتهم', hint: 'عملاء فعّالون أو غير مهتمين', rows: doneR.map(R) }], 'lead')}`;
+      { title: 'متابعات مغلقة', hint: 'تحوّلوا إلى عملاء أو اعتذروا', rows: doneR.map(R) }], 'lead')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
     if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
     profileView('lead', l, false, all); });
@@ -729,9 +729,9 @@ async function partners() {
   const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
   app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}</div>
     ${fbar([LF.ps ? 'المرحلة: ' + LF.ps : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'pclr')}
-    ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>سجّل أول جهة تتعاون معها وتابع تقدمها من الفكرة حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : `
+    ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>أضف أول جهة شريكة وتابع مراحل التعاون معها حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : `
     ${listTable([
-      { title: 'تحتاج متابعة اليوم', hint: 'موعدها اليوم أو تأخر', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
+      { title: 'مستحقة المتابعة', hint: 'حلّ موعدها أو تجاوزته', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'قيد العمل', rows: rows.filter(p => !(p.next_date && p.next_date <= t) && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
       { title: 'اتفاقيات موقعة', rows: rows.filter(p => p.stage === 'اتفاقية موقعة').map(P2) },
       { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`}`;
@@ -751,7 +751,7 @@ function editP(p) {
     <div><label>المرحلة</label><select name="stage">${opts(PSTAGES, p.stage)}</select></div><div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(p.next_date)}"></div>
     <div><label>المسؤول</label><input name="owner" value="${esc(p.owner)}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(p.next_step)}">
-    <label>ملاحظات (ما اتفقنا عليه، المقابل، الشروط)</label><textarea name="notes" rows="3">${esc(p.notes)}</textarea>
+    <label>ملاحظات (بنود الاتفاق، المقابل، الشروط)</label><textarea name="notes" rows="3">${esc(p.notes)}</textarea>
     <div style="display:flex;gap:8px;margin-top:14px">${p.id ? '<button type="button" class="btn o" id="pdel" style="color:var(--bad)">حذف</button>' : ''}<span style="flex:1"></span><button type="button" class="btn o" id="pcx">إلغاء</button><button class="btn">حفظ</button></div></form>`;
   $('#modal').classList.add('on');
   $('#pcx').onclick = () => $('#modal').classList.remove('on');
@@ -763,8 +763,8 @@ function editP(p) {
 }
 async function hiddenList() {
   const { data } = await sb.from('itqan_leads_hidden').select('*').order('hidden_at', { ascending: false });
-  $('#mbox').innerHTML = `<h3 style="margin:0 0 10px">المحذوفون من اللوحة</h3><p class="muted" style="font-size:13px">أشخاص حذفتهم لأنهم ليسوا عملاء. حساباتهم في المنصات كما هي.</p>
-    ${(data || []).length ? `<table><tbody>${data.map(h => `<tr><td>${esc(h.label)}</td><td>${esc(h.platform || '')}</td><td><button class="btn o s" data-un="${esc(h.k)}">استرجاع</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">لا أحد.</p>'}
+  $('#mbox').innerHTML = `<h3 style="margin:0 0 10px">المستبعدون من اللوحة</h3><p class="muted" style="font-size:13px">أشخاص استُبعدوا لأنهم ليسوا عملاء محتملين، دون أي تأثير على حساباتهم في المنصات.</p>
+    ${(data || []).length ? `<table><tbody>${data.map(h => `<tr><td>${esc(h.label)}</td><td>${esc(h.platform || '')}</td><td><button class="btn o s" data-un="${esc(h.k)}">استرجاع</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">لا يوجد.</p>'}
     <div style="margin-top:12px;text-align:left"><button class="btn o" id="hcx">إغلاق</button></div>`;
   $('#modal').classList.add('on'); $('#hcx').onclick = () => { $('#modal').classList.remove('on'); show(); };
   document.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => { await sb.from('itqan_leads_hidden').delete().eq('k', b.dataset.un); toast('استُرجع'); hiddenList(); });
@@ -787,7 +787,7 @@ async function profileView(k, rec, isNew, all) {
     $('#mbox').innerHTML = `<div class="pv-h"><div><h3>${esc(rec.name)}</h3><div class="muted">${esc([rec.platform, rec.org].filter(Boolean).join(' · '))}</div></div><button class="pv-x" id="pvx">✕</button></div>
       <dl class="pv-d">${rec.phone ? `<dt>الجوال</dt><dd><a href="${waUrl(rec.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(rec.phone)}</a> <small class="muted">(واتساب)</small></dd>` : ''}${rec.email ? `<dt>الإيميل</dt><dd><a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a></dd>` : ''}
       <dt>الحالة</dt><dd>سجّل في ${esc(rec.platform)}${rec.next_step ? ` · ${esc(rec.next_step)}` : ''}</dd></dl>
-      <div class="pv-btns"><button class="btn" id="pvstart">ابدأ متابعته</button>${OWNER ? '<button class="btn o" id="pvhide" style="color:var(--bad)">ليس عميلاً (إخفاء)</button>' : ''}</div>`;
+      <div class="pv-btns"><button class="btn" id="pvstart">بدء المتابعة</button>${OWNER ? '<button class="btn o" id="pvhide" style="color:var(--bad)">استبعاد (ليس عميلاً)</button>' : ''}</div>`;
     $('#modal').classList.add('on'); $('#pvx').onclick = () => $('#modal').classList.remove('on');
     $('#pvstart').onclick = () => { const a = { ...rec }; delete a._idx; edit(a, ''); };
     if ($('#pvhide')) $('#pvhide').onclick = async () => { if (!confirm(`إخفاء «${rec.name}» من اللوحة لأنه ليس عميلاً؟ حسابه في المنصة لا يُمس، ويمكن استرجاعه.`)) return;
@@ -824,19 +824,19 @@ async function logModal(k, rec) {
           ${row('الجوال', rec.phone ? `<span dir="ltr">${esc(rec.phone)}</span>` : '')}${row('الإيميل', rec.email ? `<a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a>` : '')}
           ${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
           ${row('المتابعة القادمة', rec.next_date ? esc(fmtD(rec.next_date)) + (rec.next_step ? ' — ' + esc(rec.next_step) : '') : '')}
-          ${isL ? row('كيف وصلنا', esc(rec.source || '')) + row('القيمة المتوقعة', rec.value ? num(rec.value) + ' ر.س' : '') : row('المنصة', esc(rec.platform || ''))}
+          ${isL ? row('مصدر العميل', esc(rec.source || '')) + row('القيمة المتوقعة', rec.value ? num(rec.value) + ' ر.س' : '') : row('المنصة', esc(rec.platform || ''))}
           ${row('ملاحظات', rec.notes ? `<span style="white-space:pre-line">${esc(rec.notes)}</span>` : '')}</dl></section>
-      <section class="ov-panel cf-card"><div class="ov-ph"><h2>سجل التواصل</h2><span class="cnt">${num((H || []).length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">التسجيلات محفوظة ولا تُعدَّل</small></div>
-        <div class="cf-tl">${(H || []).length ? H.map(tlItem).join('') : '<p class="ov-empty">لا يوجد تواصل مسجّل بعد. سجّل أول تواصل من النموذج.</p>'}</div></section>
+      <section class="ov-panel cf-card"><div class="ov-ph"><h2>سجل التواصل</h2><span class="cnt">${num((H || []).length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">السجلات محفوظة ولا يمكن تعديلها</small></div>
+        <div class="cf-tl">${(H || []).length ? H.map(tlItem).join('') : '<p class="ov-empty">لا توجد سجلات تواصل بعد.</p>'}</div></section>
     </div>
     <aside class="ov-panel cf-card cf-form"><div class="ov-ph"><h2>تسجيل تواصل جديد</h2></div>
       <form id="lgf">
         <div class="g2"><div><label>طريقة التواصل</label><select name="channel">${opts(CHANNELS, 'اتصال')}<option value="">ملاحظة داخلية (بدون تواصل)</option></select></div>
-          <div><label>من بادر</label><select name="direction"><option>نحن تواصلنا</option><option>العميل تواصل</option></select></div>
+          <div><label>جهة المبادرة</label><select name="direction"><option>تواصل صادر منا</option><option>تواصل وارد من العميل</option></select></div>
           <div><label>وقت التواصل</label><input type="datetime-local" name="contact_at" value="${nowLocal()}" max="${nowLocal()}"></div>
-          <div id="durw"><label>مدة المكالمة (دقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
-        <label>ماذا دار في التواصل؟</label>
-        <textarea name="body" rows="6" required minlength="3" placeholder="ما قاله العميل، أسئلته واعتراضاته، وما اتفقتم عليه"></textarea>
+          <div id="durw"><label>مدة المكالمة (بالدقائق)</label><input type="number" name="duration_min" min="0" max="600" inputmode="numeric"></div></div>
+        <label>ملخص التواصل</label>
+        <textarea name="body" rows="6" required minlength="3" placeholder="احتياج العميل، واستفساراته وملاحظاته، وما تم الاتفاق عليه"></textarea>
         <label>النتيجة</label><select name="outcome"><option value=""></option>${opts(OUTCOMES, '')}</select>
         <div class="g2"><div><label>المرحلة</label><select name="stage">${opts(ST, rec.stage)}</select></div><div><label>موعد المتابعة القادمة</label><input type="date" name="next_date" value="${esc(rec.next_date || '')}"></div></div>
         <label>الخطوة التالية</label><input name="next_step" value="${esc(rec.next_step || '')}">
@@ -872,9 +872,9 @@ async function hwOver() {
   const ms = (HF && HF.metrics) || [];
   app.innerHTML = `
   <div class="ov-kpis">
-    <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} سجّلوا ولم تبدأ متابعتهم</span></div>
+    <div><small>عملاء محتملون</small><b>${num(ls.filter(openL).length + AUTO.length)}</b><span class="muted">${num(AUTO.length)} مسجّلون لم تبدأ متابعتهم</span></div>
     <div><small>متابعات مستحقة</small><b>${num(due.length)}</b><span class="muted">${num(due.filter(d => d.next_date < t).length)} متأخرة</span></div>
-    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">مُتابَعون يدوياً</span></div>
+    <div><small>عملاء فعّالون</small><b>${num(ls.filter(l => l.stage === 'عميل فعّال').length)}</b><span class="muted">ضمن المتابعة</span></div>
     <div><small>تسجيلات آخر 7 أيام</small><b>${num(fresh.length)}</b><span class="muted">من منصة حوكم</span></div>
   </div>
   <div class="ov-two">
@@ -882,10 +882,10 @@ async function hwOver() {
     ${due.length ? due.slice(0, 8).map(d => `<div class="ov-r ov-r2" role="button" tabindex="0" data-lid="${d.id}"><div class="lr-av ${d.next_date < t ? 'late' : ''}">${esc((d.name || '؟').trim().charAt(0))}</div>
       <div class="ov-m"><b>${esc(d.org || d.name)}</b><small>${esc(d.next_step || '—')}</small></div><span class="ov-st ${d.next_date < t ? 'late' : 'now'}">${d.next_date < t ? 'متأخرة · ' + esc(fmtD(d.next_date)) : 'اليوم'}</span></div>`).join('') : '<p class="ov-empty">لا توجد متابعات مستحقة</p>'}
   </section>
-  <section class="ov-panel"><div class="ov-ph"><h2>تسجيلات جديدة في حوكم</h2><span class="cnt">${num(fresh.length)}</span><a class="ov-link" href="#" id="gol">كل العملاء</a></div>
-    ${fresh.length ? fresh.slice(0, 8).map(f => `<div class="ov-r ov-r2"><div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div><div class="ov-m"><b>${esc(f.org || f.name)}</b><small>${esc(regCat(f.next_step)[0])}</small></div><span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('') : '<p class="ov-empty">لا تسجيلات جديدة</p>'}
+  <section class="ov-panel"><div class="ov-ph"><h2>التسجيلات الجديدة في حوكم</h2><span class="cnt">${num(fresh.length)}</span><a class="ov-link" href="#" id="gol">كل العملاء</a></div>
+    ${fresh.length ? fresh.slice(0, 8).map(f => `<div class="ov-r ov-r2"><div class="lr-av">${esc((f.name || '؟').trim().charAt(0))}</div><div class="ov-m"><b>${esc(f.org || f.name)}</b><small>${esc(regCat(f.next_step)[0])}</small></div><span class="ov-pl">${esc(fmtReg(f.created_at))}</span></div>`).join('') : '<p class="ov-empty">لا توجد تسجيلات جديدة</p>'}
   </section></div>
-  <section class="ov-plat"><div class="ov-head"><h2>أرقام منصة حوكم</h2></div>
+  <section class="ov-plat"><div class="ov-head"><h2>مؤشرات منصة حوكم</h2></div>
     ${ms.length ? `<div class="ov-mgrid" style="padding:14px 20px">${ms.map(m => `<div><small>${esc(m.l)}</small><b>${num(m.t)}</b>${m.n ? `<span class="up" dir="ltr">+${num(m.n)}</span>` : ''}</div>`).join('')}</div>` : `<p class="ov-empty">${HF && HF.error ? 'تعذر جلب أرقام حوكم الآن.' : 'لا توجد أرقام.'}</p>`}
   </section>`;
   document.querySelectorAll('[data-lid]').forEach(el => el.onclick = () => logModal('lead', ls.find(l => l.id == el.dataset.lid)));
@@ -904,19 +904,19 @@ async function team() {
   <section class="ov-panel"><div class="ov-ph"><h2>الأعضاء</h2><span class="cnt">${num(M.filter(m => m.active).length)}</span></div>
     ${M.map(m => { const own = m.label === 'عبدالله'; return `<div class="tm-r ${m.active ? '' : 'off'}"><div class="lr-av">${esc(m.label.charAt(0))}</div>
       <div><b>${esc(m.label)}${m.active ? '' : ' <span class="bdg b-off">موقوف</span>'}</b><small dir="ltr" style="text-align:right">${esc(m.email)}</small>
-        <small>${num(m.logs)} تسجيل تواصل${m.last ? ' · آخرها ' + esc(fmtDT(m.last)) : ''}</small></div>
+        <small>${num(m.logs)} سجل تواصل${m.last ? ' · آخرها ' + esc(fmtDT(m.last)) : ''}</small></div>
       <div class="tm-a">${own ? '<span class="muted" style="font-size:12.5px">المالك</span>' : `<select data-sc="${m.id}">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${m.scope === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button class="btn o s" data-act="${m.id}" data-v="${m.active ? 0 : 1}" style="${m.active ? 'color:var(--al)' : ''}">${m.active ? 'إيقاف' : 'إعادة تفعيل'}</button>`}</div></div>`; }).join('')}
     ${I.length ? `<div class="ov-ph" style="border-top:1px solid #eef1f1;padding-top:12px;margin-top:4px"><h2>دعوات لم تُفعَّل بعد</h2></div>${I.map(i => `<div class="tm-r"><div class="lr-av">${esc(i.label.charAt(0))}</div><div><b>${esc(i.label)}</b><small dir="ltr" style="text-align:right">${esc(i.email)}</small><small>${esc(SCOPES[i.scope])} · تُفعَّل تلقائياً عند دخولها بهذا البريد</small></div><div class="tm-a"><button class="btn o s" data-un="${esc(i.email)}">إلغاء الدعوة</button></div></div>`).join('')}` : ''}
   </section>
   <section class="ov-panel" style="padding:18px 20px"><h2 style="margin:0 0 4px;font-size:15px">إضافة ممثل مبيعات</h2>
-    <p class="muted" style="font-size:13px;margin:0 0 6px">إن لم يكن له حساب بعد، تُحفظ دعوة باسمه، ويدخل تلقائياً عند تسجيله بنفس البريد من صفحة الدخول.</p>
-    <form id="tmf"><label>الاسم كما يظهر في السجل</label><input name="label" required minlength="2" placeholder="مثال: نوف">
+    <p class="muted" style="font-size:13px;margin:0 0 6px">إذا لم يكن لديه حساب، تُحفظ دعوة باسمه وتُفعَّل صلاحيته تلقائياً عند إنشاء حسابه بالبريد نفسه.</p>
+    <form id="tmf"><label>الاسم المعتمد في السجلات</label><input name="label" required minlength="2" placeholder="مثال: نوف">
       <label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" required>
-      <label>يعمل على</label><select name="scope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${k === BOARD ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <label>نطاق العمل</label><select name="scope">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${k === BOARD ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <button class="btn" style="width:100%;margin-top:14px">إضافة</button></form>
-    <div style="border-top:1px solid #eef1f1;margin-top:18px;padding-top:14px"><h2 style="margin:0 0 4px;font-size:15px">نسخة من سجل التواصل</h2>
-      <p class="muted" style="font-size:13px;margin:0 0 10px">ملف إكسل بكل العملاء وكل تواصل مسجّل، للاحتفاظ به خارج اللوحة.</p>
+    <div style="border-top:1px solid #eef1f1;margin-top:18px;padding-top:14px"><h2 style="margin:0 0 4px;font-size:15px">نسخة مرجعية من سجل التواصل</h2>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">ملف Excel يتضمن جميع العملاء وسجلات التواصل، لحفظه نسخةً مرجعية.</p>
       <button class="btn o" id="xcsv" style="width:100%">تنزيل السجل (Excel)</button></div>
   </section></div>`;
   $('#tmf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
@@ -925,7 +925,7 @@ async function team() {
     toast(r === 'INVITED' ? 'حُفظت الدعوة، وتُفعَّل عند تسجيلها' : 'أُضيف للفريق'); refreshMe(); team(); };
   document.querySelectorAll('[data-sc]').forEach(el => el.onchange = async () => { await sb.rpc('itqan_sales_set', { p_id: el.dataset.sc, p_scope: el.value, p_active: null }); toast('حُفظ النطاق'); });
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => { const on = b.dataset.v === '1';
-    if (!on && !confirm('إيقاف دخوله للوحة؟ يبقى كل ما سجّله محفوظاً باسمه، ويمكن إعادة تفعيله لاحقاً.')) return;
+    if (!on && !confirm('إيقاف صلاحية دخوله؟ تبقى جميع سجلاته محفوظة باسمه، ويمكن إعادة تفعيله لاحقاً.')) return;
     await sb.rpc('itqan_sales_set', { p_id: b.dataset.act, p_scope: null, p_active: on }); toast(on ? 'أُعيد تفعيله' : 'أُوقف'); refreshMe(); team(); });
   document.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => { await sb.rpc('itqan_sales_uninvite', { p_email: b.dataset.un }); toast('أُلغيت الدعوة'); team(); });
   $('#xcsv').onclick = exportLog;
@@ -951,7 +951,7 @@ function edit(l, fixed) {
   $('#mbox').innerHTML = `<h3 style="margin:0">${l.id ? 'تعديل عميل محتمل' : 'عميل محتمل جديد'}</h3><form id="ef">
     <div class="g2"><div><label>الاسم</label><input name="name" required minlength="2" value="${esc(l.name)}"></div><div><label>الجهة / الشركة</label><input name="org" value="${esc(l.org)}"></div>
     <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PL, l.platform)}</select></div>
-    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>كيف تواصل معنا</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
+    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>مصدر العميل</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
     <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول عن المتابعة</label><select name="owner">${opts(OWN, l.owner)}</select></div>
     <div><label>القيمة المتوقعة (ر.س)</label><input name="value" type="number" min="0" value="${esc(l.value)}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(l.next_step)}">
