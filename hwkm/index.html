@@ -692,7 +692,7 @@ function listTable(groups, kind) {
     ${g.rows.map(({ x, o }) => `<div class="tr lt-r ${o.late ? 'is-late' : ''}" role="row" data-open="${o.key}">
       <span class="c-n"><b>${esc(o.title)}</b>${o.sub && o.sub !== o.title ? `<small>${esc(o.sub)}</small>` : ''}</span>
       ${g.auto ? `<span class="c-x">${esc(x.next_step && !/^(owner|حساب)$/.test(x.next_step) ? x.next_step : regCat(x.next_step)[1])}</span><span class="c-d">${x.created_at ? esc(fmtReg(x.created_at)) : '—'}</span>`
-        : `<span class="c-p">${esc(o.col2 || '—')}</span><span>${badge(o.stage)}</span><span class="c-x">${g.money ? (x.value ? '<b>مبلغ الاشتراك: ' + num(x.value) + ' ر.س</b>' : '<span class="late">لم يُسجّل المبلغ</span>') : esc(x.next_step || '—')}</span><span class="c-d ${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</span>`}
+        : `<span class="c-p">${esc(o.col2 || '—')}</span><span>${badge(o.stage)}</span><span class="c-x">${g.money ? ((x.amount_text || x.value) ? '<b>مبلغ الاشتراك: ' + esc(x.amount_text || num(x.value) + ' ر.س') + '</b>' : '<span class="late">لم يُسجّل المبلغ</span>') : esc(x.next_step || '—')}</span><span class="c-d ${o.late ? 'late' : ''}">${x.next_date ? esc(fmtD(x.next_date)) : 'بلا موعد'}</span>`}
       <span class="c-a"><button class="lr-go ${o.auto ? 'pri' : ''}" data-open="${o.key}">${o.auto ? 'بدء المتابعة' : 'عرض الملف'}</button></span></div>`).join('')}</div></section>`).join('')
     || `<div class="empty-st"><b>لا توجد نتائج</b><p>${kind === 'partner' ? 'لا توجد شراكات مطابقة. أضف أول شراكة من زر «+ شراكة جديدة».' : 'لا توجد نتائج مطابقة. عدّل معايير البحث أو امسح الفلاتر.'}</p></div>`;
 }
@@ -747,7 +747,7 @@ async function hwLeads() {
   const clTot = cl.reduce((a, x) => a + (+x.l.value || 0), 0);
   const clTable = rows => `<div class="tbl hw cl"><div class="th"><span>العميل / المنشأة</span><span>تاريخ التسجيل</span><span>مبلغ الاشتراك</span><span>آخر تواصل</span><span>المسؤول</span><span></span></div>
     ${rows.map(x => `<div class="tr"><span class="c-n"><b>${esc(x.org || x.l.name)}</b><small>${esc(x.org ? x.l.name : (x.l.phone || x.l.email || ''))}</small></span>
-      <span class="c-d">${x.regAt ? esc(fmtReg(x.regAt)) : '—'}</span><span class="c-p"><b>${x.l.value ? num(x.l.value) + ' ر.س' : '<span class="late">لم يُسجّل المبلغ</span>'}</b></span>
+      <span class="c-d">${x.regAt ? esc(fmtReg(x.regAt)) : '—'}</span><span class="c-p"><b>${(x.l.amount_text || (x.l.value ? num(x.l.value) + ' ر.س' : '')) ? esc((x.l.amount_text || (x.l.value ? num(x.l.value) + ' ر.س' : ''))) : '<span class="late">لم يُسجّل المبلغ</span>'}</b></span>
       <span class="c-d">${lastC(x.l.last_contact)}</span><span class="c-d">${esc(x.l.owner || '—')}</span>
       <span class="c-a"><button class="lr-go" data-hw="${all.indexOf(x)}">عرض الملف</button></span></div>`).join('')}</div>`;
   app.innerHTML = `<div class="lbar"><div class="srch"><input id="hq" type="search" placeholder="ابحث بالاسم أو المنشأة أو الجوال أو البريد" value="${esc(HQ.q)}"></div>${chips(STAGES, cnt, HQ.s, 'hstg')}${OWNER ? '<button class="btn o s" id="hidden">المستبعدون</button>' : ''}</div>
@@ -757,7 +757,7 @@ async function hwLeads() {
       [{ t: 'لم يُتواصل معهم', rows: ind.filter(x => !x.contacted) }, { t: 'أفراد محتملون (تم التواصل معهم)', rows: ind.filter(x => x.contacted) }])}</div>
     <div id="hw-co">${sec('منشآت مسجّلة', 'منشآت أُضيفت إلى المنصة، ومنها ما انتهت تجربته أو اشترك', co, 'co')}</div>
     <div id="hw-trial">${sec('منشآت في الفترة التجريبية', 'منشآت تستخدم المنصة حالياً ضمن الفترة التجريبية', tr, 'co')}</div>
-    <div id="hw-client"><section class="hw-sec"><div class="hw-h"><h3>عملاء فعليون <span class="cnt">${num(cl.length)}</span></h3><p>${cl.length ? 'إجمالي الاشتراكات المسجّلة: <b>' + num(clTot) + ' ر.س</b>' : 'العملاء في مرحلة «عميل فعّال»، مع مبلغ اشتراك كل منهم'}</p></div>${cl.length ? clTable(cl) : '<p class="ov-empty">لا يوجد عملاء فعليون بعد. عند تحويل عميل إلى مرحلة «عميل فعّال» وتسجيل مبلغ اشتراكه، يظهر هنا.</p>'}</section></div>`}`;
+    <div id="hw-client"><section class="hw-sec"><div class="hw-h"><h3>عملاء فعليون <span class="cnt">${num(cl.length)}</span></h3><p>${cl.length ? 'إجمالي الاشتراكات المسجّلة تقريباً: <b>' + num(clTot) + ' ر.س</b>' : 'العملاء في مرحلة «عميل فعّال»، مع مبلغ اشتراك كل منهم'}</p></div>${cl.length ? clTable(cl) : '<p class="ov-empty">لا يوجد عملاء فعليون بعد. عند تحويل عميل إلى مرحلة «عميل فعّال» وتسجيل مبلغ اشتراكه، يظهر هنا.</p>'}</section></div>`}`;
   document.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const x = all[+b.dataset.hw];
     x.l._reg = x.regAt; if (x.l.auto) { const a = { ...x.l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; if (!a.org && x.org) a.org = x.org; return profileView('lead', a, true, []); }
     logModal('lead', x.l); });
@@ -786,7 +786,7 @@ async function leads(fixed) {
       { title: 'متابعة اليوم', rows: todayR.map(R) },
       { title: 'قيد المتابعة', rows: activeR.map(R) },
       ...Object.values(au.reduce((m, l) => { const c = regCat(l.next_step)[0], k = l.platform + '|' + c; (m[k] ||= { title: c, tag: l.platform, rows: [], auto: 1 }).rows.push(R(l)); return m; }, {})),
-      { title: 'عملاء فعليون', hint: 'إجمالي الاشتراكات المسجّلة: ' + num(doneR.filter(l => l.stage === 'عميل فعّال').reduce((a, l) => a + (+l.value || 0), 0)) + ' ر.س', money: 1, rows: doneR.filter(l => l.stage === 'عميل فعّال').map(R) },
+      { title: 'عملاء فعليون', hint: 'إجمالي الاشتراكات المسجّلة تقريباً: ' + num(doneR.filter(l => l.stage === 'عميل فعّال').reduce((a, l) => a + (+l.value || 0), 0)) + ' ر.س', money: 1, rows: doneR.filter(l => l.stage === 'عميل فعّال').map(R) },
       { title: 'غير مهتمين', hint: 'اعتذروا أو أُغلقت متابعتهم', rows: doneR.filter(l => l.stage !== 'عميل فعّال').map(R) }], 'lead')}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); const l = all[+el.dataset.open.slice(1)];
     if (l.auto) { const a = { ...l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; a._idx = all.indexOf(l); return profileView('lead', a, true, all); }
@@ -909,7 +909,7 @@ async function logModal(k, rec) {
           ${row('الجوال', rec.phone ? `<span dir="ltr">${esc(rec.phone)}</span>` : '')}${row('الإيميل', rec.email ? `<a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a>` : '')}
           ${row('تاريخ التسجيل في المنصة', rec._reg ? esc(fmtReg(rec._reg)) : '')}${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
           ${row('المتابعة القادمة', rec.next_date ? esc(fmtD(rec.next_date)) + (rec.next_step ? ' — ' + esc(rec.next_step) : '') : '')}
-          ${isL ? row('مصدر العميل', esc(rec.source || '')) + row(rec.stage === 'عميل فعّال' ? 'مبلغ الاشتراك' : 'القيمة المتوقعة', rec.value ? num(rec.value) + ' ر.س' : '') : row('المنصة', esc(rec.platform || ''))}
+          ${isL ? row('مصدر العميل', esc(rec.source || '')) + row(rec.stage === 'عميل فعّال' ? 'مبلغ الاشتراك' : 'القيمة المتوقعة', (rec.amount_text || rec.value) ? esc(rec.amount_text || num(rec.value) + ' ر.س') : '') : row('المنصة', esc(rec.platform || ''))}
           ${row('ملاحظات', rec.notes ? `<span style="white-space:pre-line">${esc(rec.notes)}</span>` : '')}</dl></section>
       <section class="ov-panel cf-card"><div class="ov-ph"><h2>سجل التواصل</h2><span class="cnt">${num((H || []).length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">السجلات محفوظة ولا يمكن تعديلها</small></div>
         <div class="cf-tl">${(H || []).length ? H.map(tlItem).join('') : '<p class="ov-empty">لا توجد سجلات تواصل بعد.</p>'}</div></section>
@@ -1073,7 +1073,7 @@ function edit(l, fixed) {
     <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PL, l.platform)}</select></div>
     <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>مصدر العميل</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
     <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول عن المتابعة</label><select name="owner">${opts(OWN, l.owner)}</select></div>
-    <div><label>المبلغ (ر.س) — متوقع، أو مبلغ الاشتراك للعميل الفعلي</label><input name="value" type="number" min="0" value="${esc(l.value)}"></div></div>
+    <div><label>المبلغ — متوقع، أو مبلغ الاشتراك للعميل الفعلي</label><input name="amount_text" maxlength="120" placeholder="مثال: 3,000 ريال شهرياً" value="${esc(l.amount_text || (l.value ? num(l.value) + ' ر.س' : ''))}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(l.next_step)}">
     <label>ملاحظات</label><textarea name="notes" rows="3">${esc(l.notes)}</textarea>
     <div style="display:flex;gap:8px;margin-top:14px">${l.id && OWNER ? '<button type="button" class="btn o" id="del" style="color:var(--bad)">حذف</button>' : ''}<span style="flex:1"></span><button type="button" class="btn o" id="cx">إلغاء</button><button class="btn">حفظ</button></div></form>`;
@@ -1082,7 +1082,7 @@ function edit(l, fixed) {
   if ($('#del')) $('#del').onclick = async () => { if (!confirm('حذف هذا العميل المحتمل نهائياً؟')) return;
     const { error } = await sb.from('itqan_leads').delete().eq('id', l.id); if (error) return toast('تعذر الحذف'); $('#modal').classList.remove('on'); toast('حُذف'); show(); };
   $('#ef').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-    for (const k in f) if (f[k] === '') f[k] = null; if (f.value != null) f.value = +f.value;
+    for (const k in f) if (f[k] === '') f[k] = null; { const m = String(f.amount_text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬،]/g, '').match(/\d+(\.\d+)?/); f.value = m ? +m[0] : null; }
     const q = l.id ? sb.from('itqan_leads').update(f).eq('id', l.id) : sb.from('itqan_leads').insert(f);
     const { error } = await q; if (error) return toast('تعذر الحفظ'); $('#modal').classList.remove('on'); toast('حُفظ'); show(); };
 }
