@@ -388,7 +388,7 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 .hw-tabs small{display:block;color:var(--mu);font-size:13px}.hw-tabs b{font-size:26px;font-weight:700}
 .hw-sec{margin-bottom:30px;scroll-margin-top:80px}.hw-h h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}.hw-h h3 .cnt{background:#eef3f4;color:var(--br);font-size:12px;border-radius:6px;padding:1px 8px}
 .hw-h p{margin:4px 0 12px;color:var(--mu);font-size:13px}.hw-sub{margin:14px 2px 8px;font-size:14px;font-weight:600;color:#33454a}.hw-sub span{color:var(--mu);font-weight:400;margin-inline-start:4px}
-.tbl.hw .th,.tbl.hw .tr{grid-template-columns:minmax(0,1.5fr) 140px 130px 100px 110px 120px}
+.tbl.hw .th,.tbl.hw .tr{grid-template-columns:minmax(0,1.5fr) 130px 120px 130px 100px 110px 120px}
 @media(max-width:700px){.hw-tabs{grid-template-columns:1fr}}
 
 .ov-st.soon{background:#e6f0f3;color:#1d5c6c}
@@ -728,14 +728,15 @@ async function hwLeads() {
     const cat = /في التجربة/.test(st) ? 'trial' : (/انتهت التجربة|مشترك/.test(st) || (!st && org)) ? 'co' : 'ind';
     const reg = /فشل/.test(st) ? 'تعثّر التسجيل' : /يؤكد/.test(st) ? 'لم يؤكد بريده' : /بلا شركة/.test(st) ? 'لم يُضف منشأة' : /في التجربة/.test(st) ? 'في الفترة التجريبية' : /انتهت التجربة/.test(st) ? 'انتهت التجربة' : /مشترك/.test(st) ? 'مشترك' : (org ? 'منشأة مسجّلة' : 'مضاف يدوياً');
     const contacted = !l.auto && (!!l.last_contact || l.stage !== 'جديد');
-    return { l, cat, reg, org, contacted, late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) }; });
+    const regAt = (f && f.at) || (l.auto ? l.created_at : null);
+    return { l, cat, reg, org, contacted, regAt, late: !l.auto && l.next_date && l.next_date <= t && !['عميل فعّال','غير مهتم'].includes(l.stage) }; });
   const lim14 = plusDays(t, 14);
   const vis = all.filter(x => (!HQ.fu || (!x.l.auto && x.l.next_date && x.l.next_date <= lim14 && !['عميل فعّال','غير مهتم'].includes(x.l.stage))) && (!HQ.s || x.l.stage === HQ.s) && (!HQ.q || [x.l.name, x.org, x.l.phone, x.l.email].join(' ').includes(HQ.q)));
   const cnt = { all: all.length }; STAGES.forEach(x => cnt[x] = all.filter(r => r.l.stage === x).length);
   const ord = (a, b) => (b.late - a.late) || String(a.l.next_date || '9').localeCompare(String(b.l.next_date || '9'));
-  const table = (rows, mode) => `<div class="tbl hw"><div class="th"><span>${mode === 'ind' ? 'الاسم' : mode === 'fu' ? 'العميل / المنشأة' : 'المنشأة'}</span><span>حالة التسجيل</span><span>المرحلة</span><span>آخر تواصل</span><span>المتابعة القادمة</span><span></span></div>
+  const table = (rows, mode) => `<div class="tbl hw"><div class="th"><span>${mode === 'ind' ? 'الاسم' : mode === 'fu' ? 'العميل / المنشأة' : 'المنشأة'}</span><span>حالة التسجيل</span><span>تاريخ التسجيل</span><span>المرحلة</span><span>آخر تواصل</span><span>المتابعة القادمة</span><span></span></div>
     ${rows.sort(ord).map(x => `<div class="tr ${x.late ? 'is-late' : ''}"><span class="c-n"><b>${esc(mode === 'ind' ? x.l.name : (x.org || x.l.name))}</b><small>${esc(mode === 'ind' || !x.org ? (x.l.phone || x.l.email || '') : x.l.name)}</small></span>
-      <span class="c-p">${esc(x.reg)}</span><span>${x.l.auto ? '<span class="bdg b-new">لم يُتواصل معه</span>' : badge(x.l.stage)}</span>
+      <span class="c-p">${esc(x.reg)}</span><span class="c-d">${x.regAt ? esc(fmtReg(x.regAt)) : '—'}</span><span>${x.l.auto ? '<span class="bdg b-new">لم يُتواصل معه</span>' : badge(x.l.stage)}</span>
       <span class="c-d">${x.l.auto ? '—' : lastC(x.l.last_contact)}</span><span class="c-d ${x.late ? 'late' : ''}">${x.l.next_date && !x.l.auto ? esc(fmtD(x.l.next_date)) : '—'}</span>
       <span class="c-a"><button class="lr-go ${x.l.auto ? 'pri' : ''}" data-hw="${all.indexOf(x)}">${x.l.auto ? 'بدء المتابعة' : 'عرض الملف'}</button></span></div>`).join('')}</div>`;
   const sec = (title, hint, rows, mode, sub) => `<section class="hw-sec"><div class="hw-h"><h3>${esc(title)} <span class="cnt">${num(rows.length)}</span></h3><p>${esc(hint)}</p></div>
@@ -750,7 +751,7 @@ async function hwLeads() {
     <div id="hw-co">${sec('منشآت مسجّلة', 'منشآت أُضيفت إلى المنصة، ومنها ما انتهت تجربته أو اشترك', co, 'co')}</div>
     <div id="hw-trial">${sec('منشآت في الفترة التجريبية', 'منشآت تستخدم المنصة حالياً ضمن الفترة التجريبية', tr, 'co')}</div>`}`;
   document.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const x = all[+b.dataset.hw];
-    if (x.l.auto) { const a = { ...x.l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; if (!a.org && x.org) a.org = x.org; return profileView('lead', a, true, []); }
+    x.l._reg = x.regAt; if (x.l.auto) { const a = { ...x.l }; delete a.auto; a.next_date = today(); a.owner = ME.label || ''; if (!a.org && x.org) a.org = x.org; return profileView('lead', a, true, []); }
     logModal('lead', x.l); });
   $('#hstg').onchange = e => { HQ.s = e.target.value; hwLeads(); };
   $('#hq').onchange = e => { HQ.q = e.target.value.trim(); hwLeads(); };
@@ -861,7 +862,7 @@ async function profileView(k, rec, isNew, all) {
   if (isNew) {  // registrant from a platform: confirm before tracking
     $('#mbox').innerHTML = `<div class="pv-h"><div><h3>${esc(rec.name)}</h3><div class="muted">${esc([rec.platform, rec.org].filter(Boolean).join(' · '))}</div></div><button class="pv-x" id="pvx">✕</button></div>
       <dl class="pv-d">${rec.phone ? `<dt>الجوال</dt><dd><a href="${waUrl(rec.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(rec.phone)}</a> <small class="muted">(واتساب)</small></dd>` : ''}${rec.email ? `<dt>الإيميل</dt><dd><a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a></dd>` : ''}
-      <dt>الحالة</dt><dd>سجّل في ${esc(rec.platform)}${rec.next_step ? ` · ${esc(rec.next_step)}` : ''}</dd></dl>
+      ${rec._reg ? `<dt>تاريخ التسجيل</dt><dd>${esc(fmtReg(rec._reg))}</dd>` : ''}<dt>الحالة</dt><dd>سجّل في ${esc(rec.platform)}${rec.next_step ? ` · ${esc(rec.next_step)}` : ''}</dd></dl>
       <div class="pv-btns"><button class="btn" id="pvstart">بدء المتابعة</button>${OWNER ? '<button class="btn o" id="pvhide" style="color:var(--bad)">استبعاد (ليس عميلاً)</button>' : ''}</div>`;
     $('#modal').classList.add('on'); $('#pvx').onclick = () => $('#modal').classList.remove('on');
     $('#pvstart').onclick = () => { const a = { ...rec }; delete a._idx; edit(a, ''); };
@@ -897,7 +898,7 @@ async function logModal(k, rec) {
       <section class="ov-panel cf-card"><div class="ov-ph"><h2>بيانات ${isL ? 'العميل' : 'الشراكة'}</h2>${badge(rec.stage)}</div>
         <dl class="cf-d">${row('الاسم', esc(isL ? rec.name : rec.contact || ''))}${row(isL ? 'الجهة' : 'الشركة', esc(isL ? rec.org || '' : rec.company))}
           ${row('الجوال', rec.phone ? `<span dir="ltr">${esc(rec.phone)}</span>` : '')}${row('الإيميل', rec.email ? `<a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a>` : '')}
-          ${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
+          ${row('تاريخ التسجيل في المنصة', rec._reg ? esc(fmtReg(rec._reg)) : '')}${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
           ${row('المتابعة القادمة', rec.next_date ? esc(fmtD(rec.next_date)) + (rec.next_step ? ' — ' + esc(rec.next_step) : '') : '')}
           ${isL ? row('مصدر العميل', esc(rec.source || '')) + row('القيمة المتوقعة', rec.value ? num(rec.value) + ' ر.س' : '') : row('المنصة', esc(rec.platform || ''))}
           ${row('ملاحظات', rec.notes ? `<span style="white-space:pre-line">${esc(rec.notes)}</span>` : '')}</dl></section>
