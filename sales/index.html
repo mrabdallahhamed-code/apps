@@ -485,8 +485,9 @@ const get = (k, force) => { if (force || !C[k]) { C[k] = Q[k](); C[k].catch(() =
 const toast = m => { if (!/^تعذر/.test(m)) { delete C.leads; delete C.partners; delete C.hid; } const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); };
 const PLATS = ['خدمات إتقان','بوابة إتقان','حوكم','استرداد','ركن','رفيق','صمّام','مبتدأ','متجر إتقان','وثيق','الأفندي','ألفا ستار الرياضية','محور'];
 const STAGES = ['جديد','تم التواصل','مهتم','إعادة التواصل','سجّل في المنصة','عميل فعّال','غير مهتم'];
-const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
+const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','نموذج الموقع','لقاء','سجّل في منصة','أخرى'];
 const PSTAGES = ['فكرة','تواصل أولي','اجتماع','عرض شراكة','اتفاقية موقعة','متوقفة'];
+const HEARD = ['بحث جوجل','موقع إتقان','لينكدإن','X أو تيك توك','إحالة من عميل أو شريك','فعالية أو معرض','أخرى'];
 const PSECTORS = ['تأسيس شركات','دراسات جدوى واستشارات','محاسبة ومراجعة','محاماة وقانون','تقنية وأنظمة','توظيف وعمالة','تسويق','أخرى'];
 const PKINDS = ['إحالة عملاء','تكامل منصات','خدمة مشتركة','توزيع / وكالة','رعاية / تسويق مشترك','استثمار','أخرى'];
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -911,7 +912,7 @@ async function logModal(k, rec) {
           ${row('الجوال', rec.phone ? `<span dir="ltr">${esc(rec.phone)}</span>` : '')}${row('الإيميل', rec.email ? `<a href="mailto:${esc(rec.email)}" dir="ltr">${esc(rec.email)}</a>` : '')}
           ${row('تاريخ التسجيل في المنصة', rec._reg ? esc(fmtReg(rec._reg)) : '')}${row('المسؤول عن المتابعة', esc(rec.owner || ''))}${row('آخر تواصل', lastC(rec.last_contact))}
           ${row('المتابعة القادمة', rec.next_date ? esc(fmtD(rec.next_date)) + (rec.next_step ? ' — ' + esc(rec.next_step) : '') : '')}
-          ${isL ? row('مصدر العميل', esc(rec.source || '')) + row(rec.stage === 'عميل فعّال' ? 'مبلغ الاشتراك' : 'القيمة المتوقعة', (rec.amount_text || rec.value) ? esc(rec.amount_text || num(rec.value) + ' ر.س') : '') : row('المنصة', esc(rec.platform || ''))}
+          ${isL ? row('مصدر العميل', esc(rec.source || '')) + row('كيف عرفنا', esc(rec.heard_from || '')) + row(rec.stage === 'عميل فعّال' ? 'مبلغ الاشتراك' : 'القيمة المتوقعة', (rec.amount_text || rec.value) ? esc(rec.amount_text || num(rec.value) + ' ر.س') : '') : row('المنصة', esc(rec.platform || ''))}
           ${row('ملاحظات', rec.notes ? `<span style="white-space:pre-line">${esc(rec.notes)}</span>` : '')}</dl></section>
       <section class="ov-panel cf-card"><div class="ov-ph"><h2>سجل التواصل</h2><span class="cnt">${num((H || []).length)}</span><small class="muted" style="margin-inline-start:auto;font-size:12px">السجلات محفوظة ولا يمكن تعديلها</small></div>
         <div class="cf-tl">${(H || []).length ? H.map(tlItem).join('') : '<p class="ov-empty">لا توجد سجلات تواصل بعد.</p>'}</div></section>
@@ -1073,7 +1074,7 @@ function edit(l, fixed) {
   $('#mbox').innerHTML = `<h3 style="margin:0">${l.id ? 'تعديل عميل محتمل' : 'عميل محتمل جديد'}</h3><form id="ef">
     <div class="g2"><div><label>الاسم</label><input name="name" required minlength="2" value="${esc(l.name)}"></div><div><label>الجهة / الشركة</label><input name="org" value="${esc(l.org)}"></div>
     <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(l.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(l.email)}"></div><div><label>المنصة / الخدمة</label><select name="platform">${opts(PL, l.platform)}</select></div>
-    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>مصدر العميل</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div>
+    <div><label>المرحلة</label><select name="stage">${opts(STAGES, l.stage)}</select></div><div><label>مصدر العميل</label><select name="source"><option value=""></option>${opts(SOURCES, l.source)}</select></div><div><label>كيف عرفنا</label><select name="heard_from"><option value=""></option>${opts(HEARD, l.heard_from)}</select></div>
     <div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(l.next_date)}"></div><div><label>المسؤول عن المتابعة</label><select name="owner">${opts(OWN, l.owner)}</select></div>
     <div><label>المبلغ — متوقع، أو مبلغ الاشتراك للعميل الفعلي</label><input name="amount_text" maxlength="120" placeholder="مثال: 3,000 ريال شهرياً" value="${esc(l.amount_text || (l.value ? num(l.value) + ' ر.س' : ''))}"></div></div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(l.next_step)}">
