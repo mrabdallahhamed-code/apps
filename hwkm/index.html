@@ -487,6 +487,7 @@ const PLATS = ['خدمات إتقان','بوابة إتقان','حوكم','اس�
 const STAGES = ['جديد','تم التواصل','مهتم','إعادة التواصل','سجّل في المنصة','عميل فعّال','غير مهتم'];
 const SOURCES = ['واتساب','إيميل','اتصال','لينكدإن','إحالة','الموقع','لقاء','سجّل في منصة','أخرى'];
 const PSTAGES = ['فكرة','تواصل أولي','اجتماع','عرض شراكة','اتفاقية موقعة','متوقفة'];
+const PSECTORS = ['تأسيس شركات','دراسات جدوى واستشارات','محاسبة ومراجعة','محاماة وقانون','تقنية وأنظمة','توظيف وعمالة','تسويق','أخرى'];
 const PKINDS = ['إحالة عملاء','تكامل منصات','خدمة مشتركة','توزيع / وكالة','رعاية / تسويق مشترك','استثمار','أخرى'];
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const opts = (a, s) => a.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('');
@@ -809,11 +810,11 @@ function hwkm() { LF.s = ''; LF.q = ''; leads('حوكم'); }
 async function partners() {
   let all; try { all = await get('partners'); } catch (e) { app.innerHTML = '<div class="empty-st err"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال ثم اضغط «تحديث البيانات».</p></div>'; return; }
   const t = today();
-  const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
+  const rows = all.filter(p => (!LF.ps || p.stage === LF.ps) && (!LF.sec || (p.sector || 'أخرى') === LF.sec) && (!LF.q || (p.company + ' ' + (p.contact || '') + ' ' + (p.phone || '') + ' ' + (p.email || '')).includes(LF.q)));
   const cnt = { all: all.length }; PSTAGES.forEach(x => cnt[x] = all.filter(p => p.stage === x).length);
-  const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: p.contact, col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
-  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}</div>
-    ${fbar([LF.ps ? 'المرحلة: ' + LF.ps : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'pclr')}
+  const P2 = p => ({ x: p, o: { key: 'P' + all.indexOf(p), title: p.company, sub: [p.sector, p.contact].filter(Boolean).join(' · '), col2: p.kind || p.platform, stage: p.stage, stageCls: 's' + [0,1,2,2,4,5][PSTAGES.indexOf(p.stage)], late: p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage) } });
+  app.innerHTML = `<div class="lbar"><div class="srch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fq" type="search" placeholder="ابحث بالشركة أو الشخص" value="${esc(LF.q)}"></div>${chips(PSTAGES, cnt, LF.ps, 'pstg')}<select id="psec" class="psec" aria-label="نشاط الجهة"><option value="">كل الأنشطة (${all.length})</option>${PSECTORS.map(x => `<option value="${x}"${LF.sec === x ? ' selected' : ''}>${x} (${all.filter(p => (p.sector || 'أخرى') === x).length})</option>`).join('')}</select></div>
+    ${fbar([LF.ps ? 'المرحلة: ' + LF.ps : '', LF.sec ? 'النشاط: ' + LF.sec : '', LF.q ? 'بحث: ' + LF.q : ''].filter(Boolean), 'pclr')}
     ${!all.length ? `<div class="empty-st big"><b>لا توجد شراكات بعد</b><p>أضف أول جهة شريكة وتابع مراحل التعاون معها حتى توقيع الاتفاقية.</p><button class="btn" onclick="editP(null)">+ شراكة جديدة</button></div>` : `
     ${listTable([
       { title: 'مستحقة المتابعة', hint: 'حلّ موعدها أو تجاوزته', rows: rows.filter(p => p.next_date && p.next_date <= t && !['اتفاقية موقعة','متوقفة'].includes(p.stage)).map(P2) },
@@ -822,7 +823,8 @@ async function partners() {
       { title: 'متوقفة', rows: rows.filter(p => p.stage === 'متوقفة').map(P2) }], 'partner')}`}`;
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = e => { e.stopPropagation(); profileView('partner', all[+el.dataset.open.slice(1)], false, all); });
   $('#pstg').onchange = e => { LF.ps = e.target.value; partners(); };
-  if ($('#pclr')) $('#pclr').onclick = () => { LF.ps = ''; LF.q = ''; partners(); };
+  $('#psec').onchange = e => { LF.sec = e.target.value; partners(); };
+  if ($('#pclr')) $('#pclr').onclick = () => { LF.ps = ''; LF.sec = ''; LF.q = ''; partners(); };
   $('#fq').onchange = e => { LF.q = e.target.value.trim(); partners(); };
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = e => { e.preventDefault(); editP(all.find(p => p.id == b.dataset.pe)); });
   bindLog(all);
@@ -832,9 +834,9 @@ function editP(p) {
   $('#mbox').innerHTML = `<h3 style="margin:0">${p.id ? 'تعديل شراكة' : 'شراكة جديدة'}</h3><form id="pf">
     <div class="g2"><div><label>الشركة</label><input name="company" required minlength="2" value="${esc(p.company)}"></div><div><label>الشخص المسؤول لديهم</label><input name="contact" value="${esc(p.contact)}"></div>
     <div><label>الجوال</label><input name="phone" dir="ltr" value="${esc(p.phone)}"></div><div><label>الإيميل</label><input name="email" type="email" dir="ltr" value="${esc(p.email)}"></div>
-    <div><label>نوع التعاون</label><select name="kind"><option value=""></option>${opts(PKINDS, p.kind)}</select></div><div><label>المنصة أو الخدمة المرتبطة</label><select name="platform"><option value=""></option>${opts(PLATS, p.platform)}</select></div>
+    <div><label>نشاط الجهة</label><select name="sector"><option value=""></option>${opts(PSECTORS, p.sector)}</select></div><div><label>المسؤول</label><input name="owner" value="${esc(p.owner)}"></div><div><label>نوع التعاون</label><select name="kind"><option value=""></option>${opts(PKINDS, p.kind)}</select></div><div><label>المنصة أو الخدمة المرتبطة</label><select name="platform"><option value=""></option>${opts(PLATS, p.platform)}</select></div>
     <div><label>المرحلة</label><select name="stage">${opts(PSTAGES, p.stage)}</select></div><div><label>موعد المتابعة</label><input name="next_date" type="date" value="${esc(p.next_date)}"></div>
-    <div><label>المسؤول</label><input name="owner" value="${esc(p.owner)}"></div></div>
+    </div>
     <label>الخطوة التالية</label><input name="next_step" value="${esc(p.next_step)}">
     <label>ملاحظات (بنود الاتفاق، المقابل، الشروط)</label><textarea name="notes" rows="3">${esc(p.notes)}</textarea>
     <div style="display:flex;gap:8px;margin-top:14px">${p.id ? '<button type="button" class="btn o" id="pdel" style="color:var(--bad)">حذف</button>' : ''}<span style="flex:1"></span><button type="button" class="btn o" id="pcx">إلغاء</button><button class="btn">حفظ</button></div></form>`;
