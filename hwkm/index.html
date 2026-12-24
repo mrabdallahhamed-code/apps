@@ -396,6 +396,26 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
 
 .kpi-go{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px #10232a0a}.kpi-go:hover{border-color:var(--br)}
 .kpi-go small{color:var(--mu);font-size:13px;font-weight:500}.kpi-go b{display:block;font-size:28px;font-weight:700;margin:4px 0 2px}.kpi-go span{font-size:12px;color:var(--mu)}.kpi-go em{display:block;font-style:normal;font-size:12.5px;font-weight:600;color:var(--br);margin-top:8px}
+
+/* ===== تحسين الجوال ===== */
+#bnav{display:none}
+@media(max-width:700px){
+ body.in .ph{position:sticky;top:0;z-index:30;background:#fffffff2;backdrop-filter:blur(6px);flex-wrap:nowrap!important;gap:10px;padding:10px 12px!important;border-bottom:1px solid var(--ln);margin:0;max-width:none}
+ body.in .ph>div{flex:1;min-width:0}.ph h1{font-size:17px!important;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph p{display:none}
+ #hadd{padding:8px 12px!important;font-size:13px!important;white-space:nowrap;border-radius:9px!important}
+ main{padding:12px 12px 90px!important}
+ .ov-kpis{gap:8px!important}.ov-kpis>div{padding:12px 14px!important}.ov-kpis b{font-size:22px!important}
+ .lbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+ .lbar>*{width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box}
+ .lbar .srch{grid-column:1/-1}.lbar select{font-size:13px}
+ .lbar input,.lbar select,.lbar .btn{font-size:16px}
+ .ov-panel,.ov-plat,.llist{border-radius:12px}
+ #bnav{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:45;background:#fff;border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #10232a12}
+ #bnav button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);padding:4px 0;cursor:pointer;text-align:center}
+ #bnav button i{font-style:normal;font-size:18px;line-height:1}
+ #bnav button.on{color:var(--br);font-weight:600}
+ .modal,.dlg,[role=dialog]{max-height:100dvh}
+}
 </style>
 </head>
 <body>
@@ -1099,5 +1119,10 @@ $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.
 if (BOARD === 'hwkm') { document.title = 'مبيعات حوكم | إتقان (خاص)'; document.querySelector('.brand b').textContent = 'مبيعات حوكم'; document.querySelector('.brand .mark').textContent = 'حو'; }
 start();
 </script>
+<nav id="bnav" aria-label="التنقل"></nav>
+<script>(function(){const tb=document.getElementById('tabs'),bn=document.getElementById('bnav');if(!tb||!bn)return;
+function build(){const bs=[...tb.querySelectorAll('button[data-t]')].filter(b=>!b.hidden);bn.innerHTML=bs.map(b=>`<button data-t="${b.dataset.t}" class="${b.classList.contains('on')?'on':''}"><i>${b.querySelector('i')?b.querySelector('i').textContent:'•'}</i>${b.textContent.replace(b.querySelector('i')?b.querySelector('i').textContent:'','').trim()}</button>`).join('');bn.hidden=tb.hidden;}
+bn.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=tb.querySelector(`button[data-t="${b.dataset.t}"]`);if(t){t.click();window.scrollTo(0,0)}});
+new MutationObserver(build).observe(tb,{attributes:true,subtree:true,attributeFilter:['class','hidden']});build();})();</script>
 </body>
 </html>
