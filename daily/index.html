@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="manifest" href="/daily/manifest.json"><link rel="apple-touch-icon" href="/icons/itqan-180.png"><link rel="icon" type="image/png" href="/icons/itqan-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="متابعة إتقان"><meta name="theme-color" content="#0b3a46">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>المتابعة اليومية | إتقان</title>
@@ -151,7 +152,7 @@ async function start(){
   if(!session) return login();
   const { data: lbl } = await sb.rpc('itqan_daily_label');
   $('#out').hidden = false;
-  if(!lbl){ app.innerHTML = `<div class="auth"><h3>هذه اللوحة خاصة</h3><p>حسابك (${esc(session.user.email)}) ليس له صلاحية على المتابعة اليومية.</p><button class="btn o" id="sw">الدخول بحساب آخر</button></div>`; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
+  if(!lbl){ app.innerHTML = `<div class="auth"><h3>هذه اللوحة خاصة</h3><p>حسابك (${esc(session.user.email)}) ليس له صلاحية على المتابعة اليومية.</p><button class="btn o" id="sw">الدخول بحساب آخر</button></div>`; $('#sw').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); }; return; }
   ME = lbl; $('#who').textContent = 'مرحباً ' + ME; $('#logln').hidden = false;
   setupBell();
   await load();
@@ -254,7 +255,7 @@ function login(){
     if(error){ $('#lerr').textContent = 'تأكد من البريد وكلمة المرور'; try{ turnstile.reset(); }catch(x){} return; }
     try{ await sb.rpc('itqan_daily_log_login'); }catch(x){} start(); };
 }
-$('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 start();
 </script>
 </body>

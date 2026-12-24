@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="manifest" href="/sales/manifest.json"><link rel="apple-touch-icon" href="/icons/itqan-180.png"><link rel="icon" type="image/png" href="/icons/itqan-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مبيعات إتقان"><meta name="theme-color" content="#0b3a46">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -486,7 +487,7 @@ main#app{display:flex;flex-direction:column}main#app>.ov-kpis{order:-1;margin-bo
   };
 })();
 
-const sb = supabase.createClient('https://fpjaupjwikaaxehcqprk.supabase.co', 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT', { auth: { storage: window.itqanSSOStorage(localStorage) } });
+const sb = supabase.createClient('https://fpjaupjwikaaxehcqprk.supabase.co', 'sb_publishable_b_EiVWdAwTJDk-IGufOEBw_AzUMObDT', { auth: { storage: window.itqanSSOStorage(localStorage, () => { try { return localStorage.getItem('isso_remember') !== '0'; } catch (e) { return true; } }) } });
 const $ = s => document.querySelector(s), app = $('#app');
 // لوحتان من نفس الملف: إتقان على /sales/ وحوكم على /hwkm/
 const BOARD = /^\/hwkm/.test(location.pathname) ? 'hwkm' : 'itqan';
@@ -560,7 +561,7 @@ async function start() {
   if (ME.ok && !ok && BOARD === 'itqan' && ME.scope === 'hwkm') { location.replace('/hwkm/'); return; }
   if (ME.ok && !ok && BOARD === 'hwkm' && ME.scope === 'itqan') { location.replace('/sales/'); return; }
   $('#who').textContent = session.user.email; $('#out').hidden = false;
-  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك (' + esc(session.user.email || '') + ') لا يملك صلاحية الدخول إليها.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="sw">الدخول بحساب آخر</button><a class="btn o" href="https://apps.itqanbs.sa/">الرجوع لبوابة إتقان</a></div></div>'; $('#sw').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
+  if (!ok) { app.innerHTML = '<div class="card auth"><h3>هذه اللوحة خاصة</h3><p class="muted">حسابك (' + esc(session.user.email || '') + ') لا يملك صلاحية الدخول إليها.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="sw">الدخول بحساب آخر</button><a class="btn o" href="https://apps.itqanbs.sa/">الرجوع لبوابة إتقان</a></div></div>'; $('#sw').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); }; return; }
   if (BOARD === 'itqan') ['over', 'leads', 'partners', 'reg', 'hid'].forEach(k => get(k)); else ['leads', 'hid'].forEach(k => get(k));
   hwkmFeed();
   if (OWNER) { $('#tabs [data-t="team"]').hidden = false; $('#tabs [data-t="audit"]').hidden = false; }
@@ -575,6 +576,7 @@ function login(mode) {
   const forms = {
     in: `<h3>دخول</h3><form id="lf"><label>البريد</label><input id="le" type="email" dir="ltr" required>
       <label>كلمة المرور</label>${pw('lp')}
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:500;cursor:pointer"><input type="checkbox" id="lrem" style="width:18px;height:18px;margin:0" checked> تذكرني على هذا الجهاز</label>
       <div class="cap" id="cap"></div><button class="btn" style="width:100%;margin-top:10px">دخول</button><div class="err" id="lerr"></div></form>
       <p style="margin:12px 0 0;font-size:14px"><a href="#" id="gofg">نسيت كلمة المرور؟</a></p>
       <p class="muted" style="font-size:13px">باستخدام حسابك الموحّد في منصات إتقان.</p>
@@ -606,6 +608,7 @@ function login(mode) {
   const fail = m => { $('#lerr').textContent = m; try { turnstile.reset(); } catch (x) {} };
   if ($('#lf')) $('#lf').onsubmit = async e => { e.preventDefault(); $('#lerr').textContent = '';
     if (!capTok) return fail('انتظر لحظة حتى يكتمل التحقق ثم اضغط دخول');
+    try { localStorage.setItem('isso_remember', $('#lrem') && !$('#lrem').checked ? '0' : '1'); } catch (x) {}
     const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value, options: { captchaToken: capTok } });
     if (error) return fail('تعذر الدخول: تأكد من البريد وكلمة المرور');
     start(); };
@@ -1114,7 +1117,7 @@ document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () =>
 $('#hadd').onclick = () => TAB === 'partners' ? editP(null) : edit(null, BOARD === 'hwkm' ? 'حوكم' : '');
 $('#mnu').onclick = () => { const o = document.body.classList.toggle('nav-open'); $('#mnu').setAttribute('aria-expanded', o); };
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => document.body.classList.remove('nav-open')));
-$('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); };
 if (BOARD === 'hwkm') { document.title = 'مبيعات حوكم | إتقان (خاص)'; document.querySelector('.brand b').textContent = 'مبيعات حوكم'; document.querySelector('.brand .mark').textContent = 'حو'; }
 start();

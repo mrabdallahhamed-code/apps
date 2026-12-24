@@ -1,0 +1,25 @@
+{
+ "name": "لوحة مبيعات حوكم",
+ "short_name": "مبيعات حوكم",
+ "start_url": "/hwkm/",
+ "scope": "/hwkm/",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#ffffff",
+ "theme_color": "#0b3a46",
+ "icons": [
+  {
+   "src": "/icons/hwkm-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icons/hwkm-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
